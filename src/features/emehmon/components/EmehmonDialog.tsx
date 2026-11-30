@@ -25,7 +25,7 @@ import {
   type EmehmonPerson,
   type EmehmonRegistration,
 } from "../api/emehmon"
-import { PAYMENT_TYPES, formatMoment, money, stateLabel, stateTone } from "../lib/emehmon"
+import { PAYMENT_TYPES, formatMoment, money, needsRegistration, stateLabel, stateTone } from "../lib/emehmon"
 import { useEmehmonUi } from "../lib/store"
 import { EmehmonPersonForm } from "./EmehmonPersonForm"
 
@@ -54,7 +54,7 @@ export function EmehmonDialog() {
     }
     if (!data || opened.current === reservationId) return
     opened.current = reservationId
-    const todo = data.persons.filter((p) => p.present && (p.state === "none" || p.state === "failed"))
+    const todo = data.persons.filter((p) => p.present && needsRegistration(p.state))
     const wanted = todo.find((p) => p.guest_id === focusGuestId) ?? todo[0]
     setOpenGuest(wanted ? wanted.guest_id : null)
   }, [reservationId, data, focusGuestId])
@@ -64,10 +64,10 @@ export function EmehmonDialog() {
     void qc.invalidateQueries({ queryKey: emehmonKeys.pending })
     void qc.invalidateQueries({ queryKey: ["emehmon", "journal"] })
     // Ro'yxatga olingach keyingi mehmonning shakli ochiladi
-    const next = fresh.data?.persons.find((p) => p.present && (p.state === "none" || p.state === "failed"))
+    const next = fresh.data?.persons.find((p) => p.present && needsRegistration(p.state))
     setOpenGuest((current) => {
       const still = fresh.data?.persons.find((p) => p.guest_id === current)
-      if (still && (still.state === "none" || still.state === "failed" || still.state === "skipped")) return current
+      if (still && (needsRegistration(still.state) || still.state === "skipped")) return current
       return next ? next.guest_id : null
     })
   }
@@ -154,7 +154,7 @@ function PersonCard({
   const [checkoutOpen, setCheckoutOpen] = useState(false)
   const reg = person.registration
   const canRegister = person.present && !!person.form
-  const waiting = person.state === "none" || person.state === "failed"
+  const waiting = needsRegistration(person.state)
 
   const run = async (kind: "refresh" | "unskip", action: () => Promise<unknown>) => {
     setBusy(kind)

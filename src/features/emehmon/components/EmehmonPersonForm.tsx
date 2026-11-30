@@ -203,6 +203,14 @@ export function EmehmonPersonForm({ reservationId, person, window: allowed, onCh
           </span>
         </p>
       )}
+      {person.state === "draft" && person.registration?.error && (
+        <p className="flex items-start gap-1.5 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
+          <AlertTriangle className="mt-0.5 h-3.5 w-3.5 flex-shrink-0" />
+          <span>
+            {tr("Bron oynasida tayyorlangan shakl o'zi yuborilmadi")}: {person.registration.error}
+          </span>
+        </p>
+      )}
       {person.overdue && (
         <p className="flex items-start gap-1.5 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
           <AlertTriangle className="mt-0.5 h-3.5 w-3.5 flex-shrink-0" />

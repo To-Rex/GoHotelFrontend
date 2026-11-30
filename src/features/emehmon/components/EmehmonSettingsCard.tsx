@@ -36,6 +36,7 @@ type Form = Pick<
   | "card_payment_type_id"
   | "auto_checkout"
   | "prompt_on_checkin"
+  | "auto_register"
 >
 
 const toForm = (s: EmehmonSettings): Form => ({
@@ -47,6 +48,7 @@ const toForm = (s: EmehmonSettings): Form => ({
   card_payment_type_id: s.card_payment_type_id,
   auto_checkout: s.auto_checkout,
   prompt_on_checkin: s.prompt_on_checkin,
+  auto_register: s.auto_register,
 })
 
 export function EmehmonSettingsCard() {
@@ -267,10 +269,16 @@ export function EmehmonSettingsCard() {
           <Block title={tr("Ish tartibi")}>
             <div className="grid gap-2 sm:grid-cols-2">
               <Check
+                checked={form.auto_register}
+                onChange={(v) => patch({ auto_register: v })}
+                label={tr("Kirish bilan avtomatik yuborish")}
+                hint={tr("Yangi bandlov oynasida mehmon ma'lumoti bir marta kiritiladi (pasport va tug'ilgan sana bo'yicha bazadan to'ladi). Shakl to'liq bo'lsa, mehmon kirishi rasmiylashganda E-mehmon'ga o'zi yuboriladi. O'chirilsa — shakl tayyor turadi, xodim bir bosishda yuboradi.")}
+              />
+              <Check
                 checked={form.prompt_on_checkin}
                 onChange={(v) => patch({ prompt_on_checkin: v })}
                 label={tr("Kirishdan keyin eslatish")}
-                hint={tr("Mehmon kirishi rasmiylashtirilgach xodimga «E-mehmon'da ro'yxatga oling» eslatmasi chiqadi.")}
+                hint={tr("Shakli tayyorlanmagan mehmon kirganda xodimga «E-mehmon'da ro'yxatga oling» eslatmasi chiqadi.")}
               />
               <Check
                 checked={form.auto_checkout}
@@ -280,7 +288,7 @@ export function EmehmonSettingsCard() {
               />
             </div>
             <p className="mt-3 text-xs leading-relaxed text-gray-500">
-              {tr("Ro'yxatga olish har doim xodim tasdig'i bilan yuboriladi: bu davlat tizimiga yoziladigan amal. Faqat integratsiya yoqilgandan keyin kirgan mehmonlar navbatga tushadi.")}
+              {tr("E-mehmon'ga faqat xodim kiritgan va tekshirgan shakl yuboriladi: bu davlat tizimiga yoziladigan amal. Faqat integratsiya yoqilgandan keyin kirgan mehmonlar navbatga tushadi.")}
             </p>
           </Block>
 

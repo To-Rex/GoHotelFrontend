@@ -88,6 +88,10 @@ import {
   type SightingGroup,
 } from "@/features/vision/api/vision"
 import { CompanionGuests, type Companion, type CompanionScan } from "./CompanionGuests"
+import { EmehmonGuestBlock, EmehmonSwitch } from "@/features/emehmon/components/EmehmonGuestBlock"
+import { saveEmehmonDrafts, useEmehmonConfig } from "@/features/emehmon/api/emehmon"
+import { draftItems, guestFormPatch } from "@/features/emehmon/lib/booking"
+import type { EmehmonForm } from "@/features/emehmon/lib/emehmon"
 import { registerScanConsumer } from "@/features/reception/lib/scanRouter"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -216,6 +220,10 @@ const reservationSchema = z
 
 type BookingForm = z.infer<typeof reservationSchema>
 
+/** E-mehmon shakli kalitlari: hali bazaga saqlanmagan mehmonlar uchun */
+const EMEHMON_NEW_MAIN = "new:main"
+const EMEHMON_NEW_COMPANION = "new:companion:"
+
 export const NewBookingDialog = ({ request, onClose, onCreated, onError }: Props) => {
   const open = !!request
   const presetRoom = request?.room ?? null
@@ -244,6 +252,23 @@ export const NewBookingDialog = ({ request, onClose, onCreated, onError }: Props
   const receiptPrinter = useBookingReceiptPrinter()
   const createGuestMutation = useCreateGuest()
   const enrollFaceMutation = useEnrollSighting()
+
+  /* E-mehmon (davlat ro'yxati) — FAQAT integratsiya yoqilgan filialda.
+     Yoqilmagan bo'lsa pastdagilarning hech biri ko'rinmaydi va ishlamaydi:
+     oyna avvalgidek. Yoqilgan bo'lsa kalit standart holda yoqiq: mehmon bir
+     marta kiritiladi, shakl bron bilan saqlanadi va mehmon kirganda
+     E-mehmon'ga yuboriladi. Shakllar mehmon bo'yicha saqlanadi: yangi asosiy
+     mehmon — `EMEHMON_NEW_MAIN`, bazadagi mehmon — uning id'si. */
+  const { data: emehmonCfg } = useEmehmonConfig(!!user)
+  const emehmonAvailable = !!emehmonCfg?.enabled && emehmonCfg.can_operate
+  const [emehmonOn, setEmehmonOn] = useState(true)
+  const emehmonActive = emehmonAvailable && emehmonOn
+  const [emehmonDrafts, setEmehmonDrafts] = useState<Record<string, EmehmonForm | undefined>>({})
+  const setEmehmonDraft = useCallback(
+    (key: string, form: EmehmonForm | undefined) =>
+      setEmehmonDrafts((prev) => (prev[key] === form ? prev : { ...prev, [key]: form })),
+    []
+  )
 
   /* Faol ta'mir/tekshiruv vazifasi bor xonalar — bron yopiq: holati
      "tozalashda" ko'rinsa ham ish tugamaguncha tanlab bo'lmaydi */
@@ -574,6 +599,7 @@ export const NewBookingDialog = ({ request, onClose, onCreated, onError }: Props
     setNationalityOther("")
     setPendingScan(null)
     clearGuestPhoto()
+    setEmehmonDraft(EMEHMON_NEW_MAIN, undefined)
   }
 
   const { data: guestSearchResults = [], isFetching: guestSearchFetching } =
@@ -696,6 +722,8 @@ function SectionMark({
     setGuestScanNotFoundImages(null)
     setPendingScan(null)
     setLocalError(null)
+    setEmehmonOn(true)
+    setEmehmonDrafts({})
     setCompanions([])
     setLateCompanions([])
     setCompanionScan(null)
@@ -763,6 +791,22 @@ function SectionMark({
   const watchBirthDate = watch("new_guest_birth_date")
   const watchNewPassport = watch("new_guest_passport_number")
   const watchNewPhone = watch("new_guest_phone")
+  // E-mehmon shakli mehmon formasidagi qiymatlardan to'ldiriladi
+  const watchNewFirstName = watch("new_guest_first_name")
+  const watchNewLastName = watch("new_guest_last_name")
+  const watchNewIdNumber = watch("new_guest_id_document_number")
+  const emehmonSource = useMemo(
+    () => ({
+      firstName: watchNewFirstName || "",
+      lastName: watchNewLastName || "",
+      passport: watchNewPassport || "",
+      birthDate: watchBirthDate || "",
+      nationality: watchNationality || "",
+      nationalityOther,
+      idNumber: watchNewIdNumber || "",
+    }),
+    [watchNewFirstName, watchNewLastName, watchNewPassport, watchBirthDate, watchNationality, nationalityOther, watchNewIdNumber]
+  )
 
   const chooseGuest = (guest: Guest) => {
     setValue("guest_id", guest.id)
@@ -1063,6 +1107,7 @@ function SectionMark({
     let photoUploadFailed = false
     let faceEnrollFailed = false
     let scanImagesFailed = false
+    let emehmonDraftFailed = false
 
     const paymentRows = [
       {
@@ -1315,6 +1360,27 @@ function SectionMark({
 
       const createdReservation = await createReservationMutation.mutateAsync(payload)
 
+      /* E-mehmon shakllari (asosiy mehmon va hamrohlar) bron bilan birga
+         saqlanadi — KIRISHDAN OLDIN: kirish rasmiylashgach shu shakllar
+         bilan E-mehmon'ga o'zi yuboriladi. Bron BUZILMAYDI: saqlanmasa
+         mehmon avvalgidek E-mehmon navbatiga tushadi. */
+      if (emehmonActive && createdReservation?.id) {
+        const items = draftItems(
+          emehmonDrafts,
+          createdGuest ? EMEHMON_NEW_MAIN : guestId || "",
+          guestId,
+          trimmedCompanions.map((c) => c.id)
+        )
+        if (items.length > 0) {
+          try {
+            await saveEmehmonDrafts(createdReservation.id, items)
+          } catch (draftError) {
+            console.error("E-mehmon shaklini saqlashda xatolik", draftError)
+            emehmonDraftFailed = true
+          }
+        }
+      }
+
       /* Avtomatik kirish. Bron BUZILMAYDI: rasmiylashtirish alohida qadam,
          yiqilsa (masalan xona hali tayyor bo'lmasa) bron saqlangan qoladi
          va odatdagi "Mehmon keldi" tugmasi bilan qo'lda rasmiylashtiriladi. */
@@ -1385,6 +1451,10 @@ function SectionMark({
         )
       } else if (scanImagesFailed) {
         showError(tr("Bron va mehmon saqlandi, lekin hujjat surati saqlanmadi."))
+      } else if (emehmonDraftFailed) {
+        showError(
+          tr("Bron saqlandi, lekin E-mehmon shakli saqlanmadi — mehmon kirgach uni E-mehmon navbatidan ro'yxatga oling.")
+        )
       }
     } catch (error: any) {
       console.error(error)
@@ -1688,6 +1758,9 @@ function SectionMark({
           </p>
         )}
 
+        {/* E-mehmon kaliti — faqat integratsiya yoqilgan filialda ko'rinadi */}
+        {emehmonAvailable && <EmehmonSwitch checked={emehmonOn} onChange={setEmehmonOn} />}
+
         {/* Guest selection */}
         <div className="space-y-2">
           <SectionMark
@@ -1796,6 +1869,16 @@ function SectionMark({
                     branchId={activeBranchId}
                     className="border-t border-primary-200/70 pt-2"
                   />
+                  {/* E-mehmon: bazadagi mehmonning ma'lum ma'lumoti (avvalgi
+                      ro'yxatidan) — to'liq bo'lsa blok yig'iq turadi */}
+                  {emehmonActive && (
+                    <EmehmonGuestBlock
+                      key={selectedGuestObj.id}
+                      guestId={selectedGuestObj.id}
+                      value={emehmonDrafts[selectedGuestObj.id]}
+                      onChange={(form) => setEmehmonDraft(selectedGuestObj.id, form)}
+                    />
+                  )}
                   </div>
                 )
               }
@@ -2064,6 +2147,27 @@ function SectionMark({
                 </div>
               </div>
 
+              {/* E-mehmon: pasport raqami va tug'ilgan sana to'liq kiritilsa
+                  qolgani rasmiy bazadan to'ladi; topilgan ism va JSHSHIR
+                  yuqoridagi BO'SH maydonlarga ham qo'yiladi */}
+              {emehmonActive && (
+                <EmehmonGuestBlock
+                  source={emehmonSource}
+                  value={emehmonDrafts[EMEHMON_NEW_MAIN]}
+                  onChange={(form) => setEmehmonDraft(EMEHMON_NEW_MAIN, form)}
+                  onOfficial={(person) => {
+                    const filled = guestFormPatch(person, {
+                      firstName: getValues("new_guest_first_name") || "",
+                      lastName: getValues("new_guest_last_name") || "",
+                      idNumber: getValues("new_guest_id_document_number") || "",
+                    })
+                    if (filled.firstName) setValue("new_guest_first_name", filled.firstName, { shouldDirty: true })
+                    if (filled.lastName) setValue("new_guest_last_name", filled.lastName, { shouldDirty: true })
+                    if (filled.idNumber) setValue("new_guest_id_document_number", filled.idNumber, { shouldDirty: true })
+                  }}
+                />
+              )}
+
               {/* Mehmon surati / passport nusxasi */}
               <div className="pt-2 border-t border-gray-200 space-y-2">
                 <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">
@@ -2195,6 +2299,41 @@ function SectionMark({
           onIncomingScanHandled={() => setCompanionScan(null)}
           onError={showError}
           onMarkLate={() => setLateCompanions((prev) => [...prev, newLateCompanion()])}
+          /* E-mehmon: har bir hamroh uchun ham shakl (kalit yoqiq bo'lsa) */
+          renderPicked={
+            emehmonActive
+              ? (companion) => (
+                  <div className="border-t border-gray-100 px-3 pb-2.5 pt-2">
+                    <EmehmonGuestBlock
+                      key={companion.id}
+                      guestId={companion.id}
+                      value={emehmonDrafts[companion.id]}
+                      onChange={(form) => setEmehmonDraft(companion.id, form)}
+                    />
+                  </div>
+                )
+              : undefined
+          }
+          renderNewGuestExtra={
+            emehmonActive
+              ? (values, apply, formId) => (
+                  <EmehmonGuestBlock
+                    key={formId}
+                    source={values}
+                    value={emehmonDrafts[`${EMEHMON_NEW_COMPANION}${formId}`]}
+                    onChange={(form) => setEmehmonDraft(`${EMEHMON_NEW_COMPANION}${formId}`, form)}
+                    onOfficial={(person) => apply(guestFormPatch(person, values))}
+                  />
+                )
+              : undefined
+          }
+          onGuestCreated={(guest, formId) =>
+            // Yangi hamroh formasida to'ldirilgan shakl endi shu mehmonniki
+            setEmehmonDrafts((prev) => {
+              const draft = prev[`${EMEHMON_NEW_COMPANION}${formId}`]
+              return draft ? { ...prev, [guest.id]: draft } : prev
+            })
+          }
         />
         {/* Kechikib keladigan hamrohlar — joy band; kelganda bron oynasidagi
             "Xonadagi mehmonlar" bo'limida "Keldi" bilan biriktiriladi */}

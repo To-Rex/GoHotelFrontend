@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react"
 import { useQueryClient } from "@tanstack/react-query"
-import { AlertTriangle, BookUser, ChevronRight, IdCard, Loader2, LogOut, X } from "lucide-react"
+import { AlertTriangle, BookUser, CheckCircle2, ChevronRight, IdCard, Loader2, LogOut, X } from "lucide-react"
 
 import { tr } from "@/i18n"
 import { api } from "@/lib/api"
@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils"
 import { useAuthStore } from "@/store/auth"
 
 import {
+  autoRegisterReservation,
   checkoutRegistration,
   emehmonKeys,
   useEmehmonConfig,
@@ -17,7 +18,7 @@ import {
   type PendingRegister,
 } from "../api/emehmon"
 import { elapsedParts } from "../lib/emehmon"
-import { checkedInReservationId, promptResolved, touchesStay, useEmehmonUi } from "../lib/store"
+import { checkInOutcome, checkedInReservationId, promptResolved, touchesStay, useEmehmonUi } from "../lib/store"
 import { EmehmonDialog } from "./EmehmonDialog"
 import { EmehmonJournalDialog } from "./EmehmonJournalDialog"
 
@@ -25,9 +26,10 @@ import { EmehmonJournalDialog } from "./EmehmonJournalDialog"
 
    `EmehmonAgent` (MainLayout'da bitta): oynalarni chizadi va kirish
    rasmiylashtirilganini kuzatadi — mehmon qayerdan kiritilganidan qat'i
-   nazar (bron sahifasi, yangi bron oynasi, xonalar) pastda "ro'yxatga
-   olish" eslatmasi chiqadi. Mavjud oqimlarga tegilmaydi: faqat javoblar
-   kuzatiladi.
+   nazar (bron sahifasi, yangi bron oynasi, xonalar) bron oynasida
+   tayyorlangan shakllar E-mehmon'ga o'zi yuboriladi; shakl tayyorlanmagan
+   yoki yuborilmagan bo'lsa pastda "ro'yxatga olish" eslatmasi chiqadi.
+   Mavjud oqimlarga tegilmaydi: faqat javoblar kuzatiladi.
 
    `EmehmonNavButton` (navbarda): ro'yxatga olinmagan mehmonlar va
    E-mehmon'dan chiqarilmay qolganlar navbati.
@@ -41,10 +43,14 @@ export function EmehmonAgent() {
   const qc = useQueryClient()
   const prompt = useEmehmonUi((s) => s.prompt)
   const promptAt = useEmehmonUi((s) => s.promptAt)
+  const promptNote = useEmehmonUi((s) => s.promptNote)
+  const notice = useEmehmonUi((s) => s.notice)
   const setPrompt = useEmehmonUi((s) => s.setPrompt)
+  const setNotice = useEmehmonUi((s) => s.setNotice)
   const openReservation = useEmehmonUi((s) => s.openReservation)
   const active = !!cfg?.enabled && cfg.can_operate
   const promptOnCheckin = !!cfg?.prompt_on_checkin
+  const autoRegister = cfg?.auto_register !== false
   const { data: pending, dataUpdatedAt } = useEmehmonPending(active)
 
   // Mehmon ro'yxatga olingach (yoki «kerak emas») eslatma o'zi yopiladi
@@ -53,20 +59,49 @@ export function EmehmonAgent() {
     if (promptResolved(prompt, promptAt, dataUpdatedAt, waiting)) setPrompt(null)
   }, [prompt, promptAt, dataUpdatedAt, pending, setPrompt])
 
+  // "Ro'yxatga olindi" xabari o'zi yopiladi
+  useEffect(() => {
+    if (notice?.kind !== "done") return
+    const timer = window.setTimeout(() => setNotice(null), 9000)
+    return () => window.clearTimeout(timer)
+  }, [notice, setNotice])
+
   useEffect(() => {
     if (!active) return
     let timer: number | undefined
+    const refresh = () => {
+      void qc.invalidateQueries({ queryKey: emehmonKeys.pending })
+      void qc.invalidateQueries({ queryKey: ["emehmon", "sheet"] })
+      void qc.invalidateQueries({ queryKey: ["emehmon", "journal"] })
+    }
+    /* Kirish rasmiylashdi: bron oynasida tayyorlangan shakllar E-mehmon'ga
+       yuboriladi. Natijaga qarab — "tayyor" xabari yoki eslatma. So'rov
+       yiqilsa ham hech narsa buzilmaydi: fon vazifasi bir daqiqa ichida
+       o'zi yuboradi, mehmon esa navbatda ko'rinib turadi. */
+    const onCheckIn = async (reservationId: string) => {
+      let result = null
+      if (autoRegister) {
+        setNotice({ kind: "sending", reservationId })
+        try {
+          result = await autoRegisterReservation(reservationId)
+        } catch {
+          result = null
+        }
+        refresh()
+      }
+      const outcome = checkInOutcome(result, promptOnCheckin)
+      setNotice(outcome.kind === "done" ? { kind: "done", reservationId, count: outcome.count } : null)
+      if (outcome.kind === "todo") setPrompt(reservationId, outcome.note)
+      else if (outcome.kind === "prompt") setPrompt(reservationId)
+    }
     const interceptor = api.interceptors.response.use((response) => {
       const { method, url } = response.config
       const checkedIn = checkedInReservationId(method, url)
-      if (checkedIn && promptOnCheckin) setPrompt(checkedIn)
+      if (checkedIn) void onCheckIn(checkedIn)
       if (checkedIn || touchesStay(method, url)) {
         // Mehmonlar tarkibi o'zgargan bo'lishi mumkin — navbat qayta o'qiladi
         window.clearTimeout(timer)
-        timer = window.setTimeout(() => {
-          void qc.invalidateQueries({ queryKey: emehmonKeys.pending })
-          void qc.invalidateQueries({ queryKey: ["emehmon", "sheet"] })
-        }, 800)
+        timer = window.setTimeout(refresh, 800)
       }
       return response
     })
@@ -74,12 +109,55 @@ export function EmehmonAgent() {
       window.clearTimeout(timer)
       api.interceptors.response.eject(interceptor)
     }
-  }, [active, promptOnCheckin, qc, setPrompt])
+  }, [active, autoRegister, promptOnCheckin, qc, setPrompt, setNotice])
 
   if (!active) return null
 
   return (
     <>
+      {notice && !prompt && (
+        <div className="fixed bottom-20 left-1/2 z-40 w-[min(92vw,30rem)] -translate-x-1/2">
+          <div
+            className={cn(
+              "flex items-center gap-3 rounded-xl border bg-card p-3 shadow-lg",
+              notice.kind === "done" ? "border-emerald-200" : "border-primary/30"
+            )}
+          >
+            <span
+              className={cn(
+                "flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg",
+                notice.kind === "done" ? "bg-emerald-50 text-emerald-600" : "bg-primary/10 text-primary"
+              )}
+            >
+              {notice.kind === "done" ? <CheckCircle2 className="h-4 w-4" /> : <Loader2 className="h-4 w-4 animate-spin" />}
+            </span>
+            <p className="min-w-0 flex-1 text-sm font-semibold text-foreground">
+              {notice.kind === "done"
+                ? tr("E-mehmon: {{n}} mehmon ro'yxatga olindi", { n: notice.count })
+                : tr("E-mehmon'ga yuborilmoqda...")}
+            </p>
+            {notice.kind === "done" && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => openReservation(notice.reservationId)}
+                  className="rounded-lg border border-border px-2.5 py-1.5 text-xs font-semibold text-foreground hover:bg-muted"
+                >
+                  {tr("Ko'rish")}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setNotice(null)}
+                  title={tr("Yopish")}
+                  className="rounded p-1 text-muted-foreground hover:bg-muted"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </>
+            )}
+          </div>
+        </div>
+      )}
       {prompt && (
         <div className="fixed bottom-20 left-1/2 z-40 w-[min(92vw,30rem)] -translate-x-1/2">
           <div className="flex items-start gap-3 rounded-xl border border-primary/30 bg-card p-3 shadow-lg">
@@ -88,8 +166,10 @@ export function EmehmonAgent() {
             </span>
             <div className="min-w-0 flex-1">
               <p className="text-sm font-semibold text-foreground">{tr("Mehmon kirdi — E-mehmon'da ro'yxatga oling")}</p>
-              <p className="mt-0.5 text-xs text-muted-foreground">
-                {tr("Davlat ro'yxati kirgandan keyingi 12 soat ichida yuboriladi.")}
+              <p className={cn("mt-0.5 line-clamp-3 text-xs", promptNote ? "text-red-600" : "text-muted-foreground")}>
+                {promptNote
+                  ? tr("Avtomatik yuborilmadi: {{reason}}", { reason: promptNote })
+                  : tr("Davlat ro'yxati kirgandan keyingi 12 soat ichida yuboriladi.")}
               </p>
               <button
                 type="button"
@@ -242,7 +322,9 @@ export function EmehmonNavButton() {
                             item.room_number ? tr("xona {{room}}", { room: item.room_number }) : null,
                             item.state === "failed"
                               ? item.error || tr("Xato")
-                              : item.overdue
+                              : item.auto
+                                ? tr("shakl tayyor — o'zi yuboriladi")
+                                : item.overdue
                                 ? tr("12 soatdan oshgan")
                                 : arrivedText(elapsed),
                           ]

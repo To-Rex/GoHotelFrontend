@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react"
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import { ChevronDown, Clock, Search, ScanLine, UserPlus, Video, X, CheckCircle2, Loader2 } from "lucide-react"
 import { Input } from "@/components/ui/input"
 import { DocumentScanner, type ScannedDoc } from "@/features/guests/components/DocumentScanner"
@@ -32,6 +32,21 @@ import { usePermissions } from "@/lib/permissions"
 import { cn } from "@/lib/utils"
 import { sanitizePassport } from "../lib/booking"
 import { tr } from "@/i18n"
+
+/** Yangi hamroh formasidagi qiymatlar — qo'shimcha blok (masalan E-mehmon)
+    shulardan foydalanadi */
+export interface CompanionFormValues {
+  firstName: string
+  lastName: string
+  passport: string
+  birthDate: string
+  nationality: string
+  nationalityOther: string
+  idNumber: string
+}
+
+/** Qo'shimcha blok formaning BO'SH maydonlarini to'ldirishi uchun */
+export type CompanionFormPatch = { firstName?: string; lastName?: string; idNumber?: string }
 
 /* Xonadagi hamrohlar.
 
@@ -88,6 +103,18 @@ interface Props {
   /** Berilsa bo'sh joyda "Kechikib keladi" tugmasi chiqadi — hamroh keyin
       keladi, kelganda bron oynasidan biriktiriladi */
   onMarkLate?: () => void
+  /** Tanlangan hamroh qatori ostidagi qo'shimcha blok (E-mehmon shakli).
+      Berilmasa hech narsa o'zgarmaydi. */
+  renderPicked?: (companion: Companion) => ReactNode
+  /** Yangi hamroh formasidagi qo'shimcha blok. `formId` — forma har
+      ochilganda yangi: blok holati avvalgi hamrohnikiga aralashmaydi. */
+  renderNewGuestExtra?: (
+    values: CompanionFormValues,
+    apply: (patch: CompanionFormPatch) => void,
+    formId: number
+  ) => ReactNode
+  /** Yangi hamroh bazaga saqlandi (`formId` — u kiritilgan forma) */
+  onGuestCreated?: (guest: { id: string }, formId: number) => void
 }
 
 const guestName = (g: any) =>
@@ -108,6 +135,9 @@ export const CompanionGuests = ({
   hideHeader = false,
   slotLabel,
   onMarkLate,
+  renderPicked,
+  renderNewGuestExtra,
+  onGuestCreated,
 }: Props) => {
   const { can } = usePermissions()
   const canCreateGuest = can("guest.create")
@@ -146,6 +176,8 @@ export const CompanionGuests = ({
   /* Yangi hamroh formasi skandan to'ldirilgan bo'lsa — hujjat surati
      hamroh saqlangach uning kartasiga yoziladi */
   const [scanSource, setScanSource] = useState<ScanSource | null>(null)
+  /* Yangi hamroh formasi har ochilganda oshadi (qo'shimcha blok uchun) */
+  const formSeq = useRef(0)
   const { data: scanSettings } = useScanSettings()
   const storeScanImages = scanSettings?.store_images !== false
 
@@ -310,6 +342,7 @@ export const CompanionGuests = ({
     clearFace()
     setScanSource(source && (hasScanImages(source.images) || source.scanId) ? source : null)
     const mapped = doc.nationality ? MRZ_COUNTRY[doc.nationality] : undefined
+    formSeq.current += 1
     setNewGuest({
       ...emptyNewGuest(),
       first_name: doc.firstName || "",
@@ -387,6 +420,7 @@ export const CompanionGuests = ({
         onError(tr("Hamroh saqlandi, lekin hujjat surati saqlanmadi."))
       }
 
+      onGuestCreated?.(created, formSeq.current)
       setAt(index, { id: created.id, name: guestName(created) })
     } catch (e: any) {
       onError(
@@ -464,6 +498,7 @@ export const CompanionGuests = ({
                   />
                 </div>
               )}
+              {renderPicked?.(picked)}
             </div>
           )
         }
@@ -502,6 +537,7 @@ export const CompanionGuests = ({
                       setActiveSlot(index)
                       setSearch("")
                       clearFace()
+                      formSeq.current += 1
                       setNewGuest(emptyNewGuest())
                     }}
                     className="flex flex-shrink-0 items-center gap-1 rounded-md border border-primary-200 bg-primary-50 px-2 py-1 text-xs font-medium text-primary-700 transition-colors hover:bg-primary-100"
@@ -668,6 +704,29 @@ export const CompanionGuests = ({
                     setNewGuest({ ...newGuest, address: e.target.value })
                   }
                 />
+                {renderNewGuestExtra?.(
+                  {
+                    firstName: newGuest.first_name,
+                    lastName: newGuest.last_name,
+                    passport: newGuest.passport_number,
+                    birthDate: newGuest.birth_date,
+                    nationality: newGuest.nationality,
+                    nationalityOther: newGuest.nationality_other,
+                    idNumber: newGuest.id_document_number,
+                  },
+                  (patch) =>
+                    setNewGuest((prev) =>
+                      prev
+                        ? {
+                            ...prev,
+                            first_name: patch.firstName ?? prev.first_name,
+                            last_name: patch.lastName ?? prev.last_name,
+                            id_document_number: patch.idNumber ?? prev.id_document_number,
+                          }
+                        : prev
+                    ),
+                  formSeq.current
+                )}
                 {storeScanImages && <PendingScanImages scan={scanSource?.images ?? null} />}
                 {/* Filial IP kamerasidan yuz — asosiy mehmon formasidagi
                     bilan bir xil imkoniyat: mehmon qabulxonaga kelganda
@@ -774,6 +833,7 @@ export const CompanionGuests = ({
                     <button
                       type="button"
                       onClick={() => {
+                        formSeq.current += 1
                         setNewGuest(emptyNewGuest())
                         setScanSource(null)
                       }}

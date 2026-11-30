@@ -3,6 +3,9 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { getLang } from "@/i18n"
 import { api } from "@/lib/api"
 import type { DictItem, EmehmonForm, EmehmonState } from "../lib/emehmon"
+import type { LookupResult, LookupSender } from "../lib/lookup"
+
+export type { LookupResult } from "../lib/lookup"
 
 /* E-mehmon (davlat ro'yxati) — server tomoni. Sozlama har FILIAL uchun
    alohida (joriy filial). E-mehmon serveriga so'rovlar backenddan ketadi:
@@ -15,6 +18,10 @@ export interface EmehmonConfig {
   environment: EmehmonEnvironment
   auto_checkout: boolean
   prompt_on_checkin: boolean
+  /** Bron oynasida tayyorlangan shakl mehmon kirganda o'zi yuboriladi */
+  auto_register: boolean
+  default_visit_type_id: number | null
+  default_guest_type_id: number | null
   can_configure: boolean
   can_operate: boolean
 }
@@ -31,6 +38,7 @@ export interface EmehmonSettings {
   card_payment_type_id: number
   auto_checkout: boolean
   prompt_on_checkin: boolean
+  auto_register: boolean
   enabled_at: string | null
   base_url: string
   /** Yoqish uchun yetishmayotgan narsalar */
@@ -48,6 +56,7 @@ export type EmehmonSettingsPayload = Partial<
     | "card_payment_type_id"
     | "auto_checkout"
     | "prompt_on_checkin"
+    | "auto_register"
   >
 > & { secret?: string; clear_secret?: boolean }
 
@@ -153,6 +162,8 @@ export interface PendingRegister {
   error: string | null
   since: string | null
   overdue: boolean
+  /** Tayyorlangan shakl bir daqiqa ichida o'zi yuboriladi */
+  auto: boolean
 }
 
 export interface PendingCheckout extends EmehmonRegistration {
@@ -167,14 +178,27 @@ export interface EmehmonPending {
   count: number
 }
 
-export interface LookupResult {
-  found: boolean
-  person?: Partial<EmehmonForm>
-  source?: string | null
-  birth_place?: string | null
-  error_code?: string
-  error?: string
-  meta?: Record<string, unknown>
+/** Bron oynasi uchun: mehmonning E-mehmon uchun ma'lum ma'lumoti */
+export interface EmehmonProfile {
+  guest_id: string
+  name: string
+  form: EmehmonForm
+  citizen_code: string | null
+  problems: string[]
+  /** Shu filialda avval ro'yxatga olingan yoki shakli tayyorlangan */
+  known: boolean
+}
+
+export interface AutoRegisterResult {
+  enabled: boolean
+  auto: boolean
+  results: Array<{ guest_id: string; name: string; status: EmehmonState; error: string | null; reg_num?: string | null }>
+  registered: number
+  failed: number
+  /** Ro'yxatga olingan (shu safar yoki avvalroq) */
+  done: number
+  /** Hali xodimni kutayotgan mehmonlar */
+  waiting: number
 }
 
 export interface EmehmonRoom {
@@ -309,6 +333,40 @@ export const lookupPerson = async (form: EmehmonForm) =>
       citizen_id: form.citizen_id,
     })
   ).data
+
+/** Ehtiyotkor qidiruv uchun jo'natuvchi (lib/lookup.ts kesh bilan chaqiradi). */
+export const sendLookup: LookupSender = async (query, options) =>
+  (await api.post<LookupResult>("/emehmon/gate/lookup", { ...query, ...options })).data
+
+/** Mehmonning E-mehmon profili (bron oynasi). Tarmoqdagi E-mehmon'ga chiqmaydi. */
+export const useEmehmonProfile = (guestId: string | null | undefined, enabled = true) =>
+  useQuery({
+    queryKey: ["emehmon", "profile", guestId],
+    queryFn: async () =>
+      (
+        await api.get<{ enabled: boolean; items: EmehmonProfile[] }>("/emehmon/profiles", {
+          params: { guest_ids: guestId },
+        })
+      ).data.items[0] ?? null,
+    enabled: enabled && !!guestId,
+    staleTime: 30_000,
+    retry: false,
+  })
+
+/** Bron oynasida to'ldirilgan shakllar — qoralama (E-mehmon'ga ketmaydi). */
+export const saveEmehmonDrafts = async (
+  reservationId: string,
+  items: Array<{ guest_id: string; form: EmehmonForm }>
+) =>
+  (
+    await api.put<{ saved: number; ready: number }>(`/emehmon/reservations/${reservationId}/drafts`, {
+      items,
+    })
+  ).data
+
+/** Kirgan mehmonlarni tayyor qoralama bilan ro'yxatga olish. */
+export const autoRegisterReservation = async (reservationId: string) =>
+  (await api.post<AutoRegisterResult>(`/emehmon/gate/reservations/${reservationId}/auto`)).data
 
 export const registerPerson = async (reservationId: string, guestId: string, form: EmehmonForm) =>
   (

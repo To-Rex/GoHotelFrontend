@@ -14,11 +14,20 @@ interface EmehmonUi {
   prompt: string | null
   /** Eslatma qo'yilgan payt (ms) — navbat shundan KEYIN o'qilgandagina yopiladi */
   promptAt: number
+  /** Eslatmadagi izoh (masalan avtomatik yuborilmagani sababi) */
+  promptNote: string | null
+  /** Kirishdan keyingi avtomatik yuborish holati */
+  notice: EmehmonNotice | null
   openReservation: (reservationId: string, guestId?: string | null) => void
   closeReservation: () => void
   setJournalOpen: (open: boolean) => void
-  setPrompt: (reservationId: string | null) => void
+  setPrompt: (reservationId: string | null, note?: string | null) => void
+  setNotice: (notice: EmehmonNotice | null) => void
 }
+
+export type EmehmonNotice =
+  | { kind: "sending"; reservationId: string }
+  | { kind: "done"; reservationId: string; count: number }
 
 export const useEmehmonUi = create<EmehmonUi>((set) => ({
   reservationId: null,
@@ -26,12 +35,44 @@ export const useEmehmonUi = create<EmehmonUi>((set) => ({
   journalOpen: false,
   prompt: null,
   promptAt: 0,
+  promptNote: null,
+  notice: null,
   openReservation: (reservationId, guestId = null) =>
-    set({ reservationId, focusGuestId: guestId, prompt: null }),
+    set({ reservationId, focusGuestId: guestId, prompt: null, promptNote: null, notice: null }),
   closeReservation: () => set({ reservationId: null, focusGuestId: null }),
   setJournalOpen: (journalOpen) => set({ journalOpen }),
-  setPrompt: (prompt) => set({ prompt, promptAt: prompt ? Date.now() : 0 }),
+  setPrompt: (prompt, note = null) =>
+    set({ prompt, promptAt: prompt ? Date.now() : 0, promptNote: prompt ? note : null }),
+  setNotice: (notice) => set({ notice }),
 }))
+
+/** Kirishdan keyin nima ko'rsatiladi. `result` — tayyorlangan shakllarni
+ *  avtomatik yuborish natijasi (`null` — yuborilmadi yoki so'rov yiqildi):
+ *
+ *  * hammasi ro'yxatga olindi — "tayyor" xabari, xodim hech narsa qilmaydi;
+ *  * shakl bor edi, lekin yuborilmadi / rad etildi — sababi bilan eslatma;
+ *  * shakl umuman tayyorlanmagan — avvalgi eslatma (sozlamada yoqilgan bo'lsa). */
+export type CheckInOutcome =
+  | { kind: "done"; count: number }
+  | { kind: "todo"; note: string | null }
+  | { kind: "prompt" }
+  | { kind: "none" }
+
+export function checkInOutcome(
+  result: {
+    waiting: number
+    done: number
+    results: Array<{ status: string; error: string | null }>
+  } | null,
+  promptOnCheckin: boolean
+): CheckInOutcome {
+  if (result) {
+    if (result.waiting === 0) return result.done > 0 ? { kind: "done", count: result.done } : { kind: "none" }
+    const problem = result.results.find((item) => item.status !== "registered")
+    if (problem) return { kind: "todo", note: problem.error }
+  }
+  return promptOnCheckin ? { kind: "prompt" } : { kind: "none" }
+}
 
 /** Kirish so'rovi javobi kelgan zahoti server hali yozuvni yakunlamagan
  *  bo'lishi mumkin — shu vaqt ichida o'qilgan navbatga ishonilmaydi */

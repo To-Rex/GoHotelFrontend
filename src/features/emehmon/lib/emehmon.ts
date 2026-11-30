@@ -7,6 +7,8 @@
 
 export type EmehmonState =
   | "none"
+  /** Shakl bron oynasida tayyorlangan, E-mehmon'ga hali yuborilmagan */
+  | "draft"
   | "sending"
   | "registered"
   | "checked_out"
@@ -80,6 +82,7 @@ export const PAYMENT_TYPES: Array<{ id: number; label: string }> = [
 // i18n:keys
 const STATE_LABELS: Record<EmehmonState, string> = {
   none: "Ro'yxatga olinmagan",
+  draft: "Tayyorlangan",
   sending: "Yuborilmoqda",
   registered: "Ro'yxatga olingan",
   checked_out: "Chiqarilgan",
@@ -89,12 +92,17 @@ const STATE_LABELS: Record<EmehmonState, string> = {
 
 const STATE_TONES: Record<EmehmonState, string> = {
   none: "bg-amber-50 text-amber-700",
+  draft: "bg-sky-50 text-sky-700",
   sending: "bg-sky-50 text-sky-700",
   registered: "bg-emerald-50 text-emerald-700",
   checked_out: "bg-gray-100 text-gray-600",
   failed: "bg-red-50 text-red-700",
   skipped: "bg-gray-100 text-gray-500",
 }
+
+/** Mehmon hali E-mehmon'ga yuborilishi kerakmi (yuborilmagan, tayyorlangan yoki rad etilgan). */
+export const needsRegistration = (state: EmehmonState) =>
+  state === "none" || state === "draft" || state === "failed"
 
 export const stateLabel = (state: EmehmonState) => STATE_LABELS[state] ?? state
 export const stateTone = (state: EmehmonState) => STATE_TONES[state] ?? STATE_TONES.none
@@ -183,9 +191,10 @@ export function arrivalProblem(arrival: string | null, nowMs: number): string | 
   return null
 }
 
-/** Yuborishdan oldingi tekshiruv — yetishmayotgan narsalar ro'yxati
- *  (matnlar — tarjima kalitlari). Server ham aynan shuni tekshiradi. i18n:keys */
-export function formProblems(form: EmehmonForm, nowMs: number): string[] {
+/** Shaxsga tegishli yetishmovchiliklar — kirish vaqti va muddatsiz. Bron
+ *  oynasida "shakl tayyormi" shu bilan aniqlanadi (turish maydonlarini mehmon
+ *  kirganda server o'zi qo'yadi). Matnlar — tarjima kalitlari. i18n:keys */
+export function personProblems(form: EmehmonForm): string[] {
   const problems: string[] = []
   if (!form.surname.trim()) problems.push("Familiya (lotin harflarida) kiritilmagan")
   if (!form.firstname.trim()) problems.push("Ism (lotin harflarida) kiritilmagan")
@@ -198,14 +207,89 @@ export function formProblems(form: EmehmonForm, nowMs: number): string[] {
   if (!form.sex) problems.push("Jinsi tanlanmagan")
   if (!form.visit_type_id) problems.push("Tashrif maqsadi tanlanmagan")
   if (!form.guest_type_id) problems.push("Mehmon turi tanlanmagan")
-  if (!form.days || form.days < 1) problems.push("Turish muddati (sutka) kiritilmagan")
-  const arrival = arrivalProblem(form.arrival, nowMs)
-  if (arrival) problems.push(arrival)
   if (form.citizen_id && !isLocal(form.citizen_id) && !form.person_id.trim())
     problems.push("Chet el fuqarosi uchun «Bazadan tekshirish» kerak (Chegara xizmati identifikatori)")
   const pinfl = form.pinfl.replace(/\D/g, "")
   if (pinfl && pinfl.length !== 14) problems.push("PINFL 14 ta raqamdan iborat bo'lishi kerak")
   return problems
+}
+
+/** Yuborishdan oldingi tekshiruv — yetishmayotgan narsalar ro'yxati
+ *  (matnlar — tarjima kalitlari). Server ham aynan shuni tekshiradi. i18n:keys */
+export function formProblems(form: EmehmonForm, nowMs: number): string[] {
+  const problems = personProblems(form)
+  if (!form.days || form.days < 1) problems.push("Turish muddati (sutka) kiritilmagan")
+  const arrival = arrivalProblem(form.arrival, nowMs)
+  if (arrival) problems.push(arrival)
+  return problems
+}
+
+/** Bo'sh shakl (bron oynasidagi qoralama shundan boshlanadi). */
+export const emptyForm = (): EmehmonForm => ({
+  surname: "",
+  firstname: "",
+  lastname: "",
+  citizen_id: null,
+  passport_number: "",
+  passport_type_id: 1,
+  passport_date: null,
+  passport_issued_by: "",
+  birth_date: null,
+  sex: null,
+  pinfl: "",
+  person_id: "",
+  visit_type_id: null,
+  guest_type_id: null,
+  arrival: null,
+  days: null,
+  room: "",
+  amount: null,
+  paid: false,
+  birth_country_id: null,
+  from_country_id: null,
+  visa_type_id: null,
+  visa_number: "",
+  visa_from: null,
+  visa_to: null,
+  visa_issued_by: "",
+  kpp_number: "",
+  kpp_date: null,
+  children: [],
+})
+
+/** Mehmon kartasidagi fuqarolik (o'zbekcha nom) → ISO kodi. E-mehmon
+ *  `countries` ma'lumotnomasidagi id shu kod orqali topiladi. Server tomonda
+ *  aynan shu jadval bor (emehmon_payload.NATIONALITY_CODES). */
+export const NATIONALITY_CODES: Record<string, string> = {
+  "O'zbekiston": "UZB", "Qozog'iston": "KAZ", "Qirg'iziston": "KGZ", Tojikiston: "TJK",
+  Turkmaniston: "TKM", Rossiya: "RUS", "Afg'oniston": "AFG", Ozarbayjon: "AZE",
+  Armaniston: "ARM", Belarus: "BLR", Gruziya: "GEO", Turkiya: "TUR", Xitoy: "CHN",
+  Hindiston: "IND", Pokiston: "PAK", Eron: "IRN", "Janubiy Koreya": "KOR", Yaponiya: "JPN",
+  Malayziya: "MYS", Indoneziya: "IDN", BAA: "ARE", "Saudiya Arabistoni": "SAU", Misr: "EGY",
+  Isroil: "ISR", AQSH: "USA", Kanada: "CAN", "Buyuk Britaniya": "GBR", Germaniya: "DEU",
+  Fransiya: "FRA", Italiya: "ITA", Ispaniya: "ESP", Niderlandiya: "NLD", Belgiya: "BEL",
+  Shveytsariya: "CHE", Avstriya: "AUT", Polsha: "POL", Chexiya: "CZE", Ukraina: "UKR",
+  Moldova: "MDA", Litva: "LTU", Latviya: "LVA", Estoniya: "EST", Shvetsiya: "SWE",
+  Norvegiya: "NOR", Finlyandiya: "FIN", Daniya: "DNK", Avstraliya: "AUS", Braziliya: "BRA",
+}
+
+/** Fuqarolik matni → ISO kodi. "Boshqa" tanlangan bo'lsa qo'lda yozilgan
+ *  3 harfli kod qabul qilinadi (masalan skanerdan kelgan "NGA"). */
+export function nationalityCode(nationality: string | null | undefined, other?: string | null): string | null {
+  const name = (nationality || "").trim()
+  if (NATIONALITY_CODES[name]) return NATIONALITY_CODES[name]
+  const raw = (name === "Boshqa" || !name ? other || "" : name).trim()
+  if (NATIONALITY_CODES[raw]) return NATIONALITY_CODES[raw]
+  return /^[A-Za-z]{3}$/.test(raw) ? raw.toUpperCase() : null
+}
+
+/** "NASIROV" → "Nasirov", "O'TKIR" → "O'tkir", "ANNE-MARIE" → "Anne-Marie".
+ *  Rasmiy bazadan kelgan ism mehmon kartasiga shu ko'rinishda yoziladi. */
+export function titleName(value: string | null | undefined): string {
+  return (value || "")
+    .trim()
+    .toLowerCase()
+    .replace(/(^|[\s-])(\p{L})/gu, (_m, sep: string, ch: string) => sep + ch.toUpperCase())
 }
 
 /** Kirgandan beri o'tgan vaqt — navbat ro'yxati uchun (`3 soat 20 daq`). */
