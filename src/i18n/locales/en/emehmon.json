@@ -105,7 +105,6 @@
   "E-mehmon bergan maxfiy kalitni kiriting": "Enter the secret key issued by E-mehmon",
   "Kalit har mehmonxona va muhitda o'ziniki; E-mehmon uni faqat bir marta ko'rsatadi. Bazada shifrlangan holda saqlanadi va bu yerda qayta ko'rsatilmaydi (faqat oxirgi 4 belgisi).": "Each hotel and environment has its own key; E-mehmon shows it only once. It is stored encrypted and is never shown here again (only the last 4 characters).",
   "Standart qiymatlar": "Default values",
-  "Ro'yxatga olish shaklida oldindan tanlangan bo'ladi — xodim har safar o'zgartirishi mumkin.": "Preselected in the registration form — staff can change them each time.",
   "Karta to'lovi E-mehmon'da": "Card payment in E-mehmon",
   "Ro'yxatlar login va maxfiy kalit saqlangach E-mehmon'dan yuklanadi.": "The lists load from E-mehmon once the login and secret key are saved.",
   "Ish tartibi": "Workflow",
@@ -172,5 +171,7 @@
   "E-mehmon'ga faqat xodim kiritgan va tekshirgan shakl yuboriladi: bu davlat tizimiga yoziladigan amal. Faqat integratsiya yoqilgandan keyin kirgan mehmonlar navbatga tushadi.": "Only a form entered and checked by staff is sent to E-mehmon: it writes to a government system. Only guests who checked in after the integration was enabled are queued.",
   "Tayyorlangan": "Prepared",
   "Avtomatik tekshirish vaqtincha to'xtatilgan — kerak bo'lsa «Bazadan tekshirish»ni bosing": "Automatic checking is paused for now — press “Check in database” if needed",
-  "Bron saqlandi, lekin E-mehmon shakli saqlanmadi — mehmon kirgach uni E-mehmon navbatidan ro'yxatga oling.": "The reservation was saved, but the E-mehmon form was not — after check-in, register the guest from the E-mehmon queue."
+  "Bron saqlandi, lekin E-mehmon shakli saqlanmadi — mehmon kirgach uni E-mehmon navbatidan ro'yxatga oling.": "The reservation was saved, but the E-mehmon form was not — after check-in, register the guest from the E-mehmon queue.",
+  "Tug'ilgan sana va passport raqamini kiriting — familiya, ism, jinsi va qolgan ma'lumot E-mehmon bazasidan o'zi to'ladi.": "Enter the date of birth and passport number — surname, first name, sex and the rest are filled in from the E-mehmon database automatically.",
+  "Ro'yxatga olish shaklida oldindan tanlangan bo'ladi — xodim har safar o'zgartirishi mumkin. Tanlanmasa: tashrif maqsadi — «Mehmon», mehmon turi — «Boshqa» o'zi tanlanadi.": "Preselected in the registration form — staff can change them each time. If not chosen: visit purpose “Guest” and guest type “Other” are selected automatically."
 }

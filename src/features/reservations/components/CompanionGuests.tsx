@@ -43,6 +43,8 @@ export interface CompanionFormValues {
   nationality: string
   nationalityOther: string
   idNumber: string
+  /** Hujjat skaneri o'qigan jins (MRZ): M — erkak, W — ayol */
+  sex?: "M" | "W" | null
 }
 
 /** Qo'shimcha blok formaning BO'SH maydonlarini to'ldirishi uchun */
@@ -166,6 +168,8 @@ export const CompanionGuests = ({
     id_document_type: string
     id_document_number: string
     address: string
+    /** Skaner o'qigan jins — mehmon kartasiga yozilmaydi, qo'shimcha blok uchun */
+    scan_sex?: "M" | "W"
   } | null>(null)
 
   /* Filial kamerasidan tanlangan yuz. Hamroh hali yaratilmagani uchun
@@ -345,6 +349,7 @@ export const CompanionGuests = ({
     formSeq.current += 1
     setNewGuest({
       ...emptyNewGuest(),
+      ...(doc.sex ? { scan_sex: doc.sex === "M" ? ("M" as const) : ("W" as const) } : {}),
       first_name: doc.firstName || "",
       last_name: doc.lastName || "",
       passport_number: doc.documentNumber ? sanitizePassport(doc.documentNumber) : "",
@@ -713,6 +718,7 @@ export const CompanionGuests = ({
                     nationality: newGuest.nationality,
                     nationalityOther: newGuest.nationality_other,
                     idNumber: newGuest.id_document_number,
+                    sex: newGuest.scan_sex ?? null,
                   },
                   (patch) =>
                     setNewGuest((prev) =>

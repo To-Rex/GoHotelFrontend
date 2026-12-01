@@ -265,19 +265,32 @@ export const testEmehmonConnection = async () =>
   (await api.post<EmehmonStatus>("/emehmon/gate/test")).data
 
 /** E-mehmon ma'lumotnomasi (davlatlar, tashrif maqsadlari...). Kam o'zgaradi. */
-export const useEmehmonDictionary = (name: DictionaryName, enabled = true) => {
-  const lang = getLang()
-  return useQuery({
-    queryKey: emehmonKeys.dictionary(name, lang),
-    queryFn: async () =>
-      (
-        await api.get<{ items: DictItem[] }>(`/emehmon/dictionaries/${name}`, { params: { lang } })
-      ).data.items,
-    enabled,
-    staleTime: 3_600_000,
-    retry: false,
-  })
+interface DictionaryPayload {
+  items: DictItem[]
+  /** Shakl ochilganda o'zi tanlanadigan yozuv (tashrif maqsadi, mehmon turi):
+   *  sozlamadagi standart, bo'lmasa nom bo'yicha «Mehmon» / «Boshqa» */
+  default_id?: number | null
 }
+
+const dictionaryQuery = (name: DictionaryName, lang: string) => ({
+  queryKey: emehmonKeys.dictionary(name, lang),
+  queryFn: async () =>
+    (await api.get<DictionaryPayload>(`/emehmon/dictionaries/${name}`, { params: { lang } })).data,
+  staleTime: 3_600_000,
+  retry: false,
+})
+
+const NO_ITEMS: DictItem[] = []
+const dictionaryItems = (payload: DictionaryPayload) => payload?.items ?? NO_ITEMS
+const dictionaryDefault = (payload: DictionaryPayload) => payload?.default_id ?? null
+
+export const useEmehmonDictionary = (name: DictionaryName, enabled = true) =>
+  useQuery({ ...dictionaryQuery(name, getLang()), enabled, select: dictionaryItems })
+
+/** Ma'lumotnomaning standart yozuvi (id) — yuklanmagan yoki yo'q bo'lsa `null`.
+ *  Ro'yxat bilan bitta so'rov (kesh umumiy). */
+export const useEmehmonDictionaryDefault = (name: "visit-types" | "guest-types", enabled = true) =>
+  useQuery({ ...dictionaryQuery(name, getLang()), enabled, select: dictionaryDefault }).data ?? null
 
 export const useEmehmonRooms = (enabled = true) =>
   useQuery({

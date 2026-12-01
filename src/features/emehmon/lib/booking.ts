@@ -4,10 +4,12 @@ import {
   isLocal,
   nationalityCode,
   personProblems,
+  sexFromPinfl,
   titleName,
   withCitizen,
   type DictItem,
   type EmehmonForm,
+  type Sex,
 } from "./emehmon"
 import { lookupKey, normalizePassport, validBirthDate } from "./lookup"
 
@@ -28,6 +30,8 @@ export interface GuestSource {
   nationalityOther: string
   /** "Shaxsiy raqam/JSHSHIR" maydoni — 14 raqam bo'lsa PINFL */
   idNumber: string
+  /** Hujjat skaneri o'qigan jins (MRZ) — bo'lsa shaklda o'zi tanlanadi */
+  sex?: Sex | null
 }
 
 /** Rasmiy bazadan keladigan, boshqa odamga tegishli bo'lib qolishi mumkin
@@ -58,13 +62,30 @@ export function startDraft(defaults: { visitTypeId: number | null; guestTypeId: 
 
 /** Rasmiy bazadan kelgan maydonlarni tozalaydi: pasport yoki tug'ilgan sana
  *  o'zgardi — avvalgi javob boshqa odamga tegishli bo'lib qolishi mumkin. */
-export function dropOfficial(form: EmehmonForm): EmehmonForm {
+export function dropOfficial(form: EmehmonForm, given?: Partial<EmehmonForm> | null): EmehmonForm {
   const blank = emptyForm()
   const next = { ...form, pinfl: "" }
   for (const field of OFFICIAL_FIELDS) {
     ;(next as unknown as Record<string, unknown>)[field] = blank[field]
   }
+  // Jins rasmiy javobdan olingan bo'lsa (`given`) — u ham avvalgi odamniki.
+  // Xodim o'zi tanlagan jinsga tegilmaydi
+  if (given?.sex && next.sex === given.sex) next.sex = null
   return sameForm(next, form) ? form : next
+}
+
+/** Tashrif maqsadi va mehmon turi bo'sh bo'lsa standart qiymat qo'yiladi
+ *  (ma'lumotnoma shakldan keyin yuklangan holat). Xodim o'zi bo'shatgan
+ *  maydon (`touched`) qayta to'ldirilmaydi. O'zgarish bo'lmasa O'SHA obyekt. */
+export function withTypeDefaults(
+  form: EmehmonForm,
+  defaults: { visitTypeId: number | null; guestTypeId: number | null },
+  touched: { visit?: boolean; guest?: boolean } = {}
+): EmehmonForm {
+  const visit = form.visit_type_id == null && !touched.visit ? defaults.visitTypeId : form.visit_type_id
+  const guest = form.guest_type_id == null && !touched.guest ? defaults.guestTypeId : form.guest_type_id
+  if (visit === form.visit_type_id && guest === form.guest_type_id) return form
+  return { ...form, visit_type_id: visit, guest_type_id: guest }
 }
 
 /** Mehmon formasidagi qiymatlarni qoralamaga ko'chiradi.
@@ -95,6 +116,12 @@ export function syncDraft(
     patch.pinfl = personal
   }
   next = { ...next, ...patch }
+  // Jins: skaner o'qigan bo'lsa — o'sha, bo'lmasa PINFL'dan. Faqat BO'SH
+  // maydonga — xodim tanlagani yoki rasmiy bazadan kelgani ustiga yozilmaydi
+  if (!next.sex) {
+    const sex = source.sex || sexFromPinfl(next.pinfl, next.birth_date)
+    if (sex) next.sex = sex
+  }
   return sameForm(next, form) ? form : next
 }
 
@@ -109,17 +136,58 @@ export function needsLookup(form: EmehmonForm): boolean {
 /** Qoralama tayyormi (mehmon kirganda o'zi yuborilishi uchun). */
 export const draftReady = (form: EmehmonForm | undefined) => !!form && personProblems(form).length === 0
 
-/** Rasmiy bazadan kelgan ma'lumot bilan mehmon FORMASINING bo'sh maydonlari
- *  uchun qiymatlar (xodim yozgani ustiga yozilmaydi). */
+/** Mehmon formasining rasmiy ma'lumot bilan to'ladigan maydonlari. */
+export interface GuestFormNames {
+  firstName: string
+  lastName: string
+  idNumber: string
+}
+export type GuestFormFill = Partial<GuestFormNames>
+
+/** Rasmiy bazadan kelgan ma'lumot → mehmon FORMASI (familiya, ism, JSHSHIR).
+
+    * maydon BO'SH bo'lsa — to'ldiriladi;
+    * maydonda avval O'ZIMIZ qo'ygan qiymat turgan bo'lsa (`filled`) —
+      yangisi bilan almashtiriladi (pasport raqami tuzatildi, boshqa odam
+      topildi);
+    * xodim o'zi yozgan qiymat ustiga HECH QACHON yozilmaydi.
+
+    `person = null` — rasmiy ma'lumot bekor bo'ldi (pasport yoki tug'ilgan
+    sana o'zgardi): o'zimiz qo'ygan, xodim tegmagan qiymatlar olib tashlanadi —
+    avvalgi odamning ismi va JSHSHIRi yangi mehmonga o'tib qolmasin.
+
+    Qaytadi: `patch` — formaga qo'yiladigan qiymatlar, `filled` — endi
+    formada turgan "o'zimizniki" qiymatlar (keyingi chaqiruvga beriladi). */
 export function guestFormPatch(
-  person: Partial<EmehmonForm>,
-  current: { firstName: string; lastName: string; idNumber: string }
-): { firstName?: string; lastName?: string; idNumber?: string } {
-  const patch: { firstName?: string; lastName?: string; idNumber?: string } = {}
-  if (!current.firstName.trim() && person.firstname) patch.firstName = titleName(person.firstname)
-  if (!current.lastName.trim() && person.surname) patch.lastName = titleName(person.surname)
-  if (!current.idNumber.trim() && person.pinfl) patch.idNumber = person.pinfl
-  return patch
+  person: Partial<EmehmonForm> | null,
+  current: GuestFormNames,
+  filled: GuestFormFill = {}
+): { patch: GuestFormFill; filled: GuestFormFill } {
+  const official: GuestFormFill = person
+    ? {
+        firstName: titleName(person.firstname) || undefined,
+        lastName: titleName(person.surname) || undefined,
+        idNumber: person.pinfl || undefined,
+      }
+    : {}
+  const patch: GuestFormFill = {}
+  const kept: GuestFormFill = {}
+  for (const field of ["firstName", "lastName", "idNumber"] as const) {
+    const now = current[field].trim()
+    const mine = filled[field] !== undefined && now === filled[field]
+    const wanted = official[field]
+    if (person === null) {
+      if (mine && now) patch[field] = ""
+      continue
+    }
+    if (wanted && (!now || mine)) {
+      if (now !== wanted) patch[field] = wanted
+      kept[field] = wanted
+    } else if (mine) {
+      kept[field] = filled[field]
+    }
+  }
+  return { patch, filled: kept }
 }
 
 /** Bron saqlanganda yuboriladigan qoralamalar: asosiy mehmon + hamrohlar.

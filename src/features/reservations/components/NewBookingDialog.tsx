@@ -90,8 +90,8 @@ import {
 import { CompanionGuests, type Companion, type CompanionScan } from "./CompanionGuests"
 import { EmehmonGuestBlock, EmehmonSwitch } from "@/features/emehmon/components/EmehmonGuestBlock"
 import { saveEmehmonDrafts, useEmehmonConfig } from "@/features/emehmon/api/emehmon"
-import { draftItems, guestFormPatch } from "@/features/emehmon/lib/booking"
-import type { EmehmonForm } from "@/features/emehmon/lib/emehmon"
+import { draftItems, guestFormPatch, type GuestFormFill } from "@/features/emehmon/lib/booking"
+import type { EmehmonForm, Sex } from "@/features/emehmon/lib/emehmon"
 import { registerScanConsumer } from "@/features/reception/lib/scanRouter"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -264,6 +264,12 @@ export const NewBookingDialog = ({ request, onClose, onCreated, onError }: Props
   const [emehmonOn, setEmehmonOn] = useState(true)
   const emehmonActive = emehmonAvailable && emehmonOn
   const [emehmonDrafts, setEmehmonDrafts] = useState<Record<string, EmehmonForm | undefined>>({})
+  /* Hujjat skaneri o'qigan jins (MRZ) — E-mehmon shaklida o'zi tanlanadi */
+  const [scannedSex, setScannedSex] = useState<Sex | null>(null)
+  /* Rasmiy bazadan O'ZIMIZ to'ldirgan familiya / ism / JSHSHIR: pasport
+     tuzatilib boshqa odam topilsa yangilanadi, xodim yozganiga tegilmaydi.
+     Kalit — asosiy mehmon yoki yangi hamroh formasi. */
+  const emehmonFilled = useRef<Record<string, GuestFormFill>>({})
   const setEmehmonDraft = useCallback(
     (key: string, form: EmehmonForm | undefined) =>
       setEmehmonDrafts((prev) => (prev[key] === form ? prev : { ...prev, [key]: form })),
@@ -514,6 +520,8 @@ export const NewBookingDialog = ({ request, onClose, onCreated, onError }: Props
 
   const applyScannedDoc = (doc: ScannedDoc, images?: ScanImages) => {
     if (hasScanImages(images)) setPendingScan({ images })
+    // Jins mehmon kartasida yo'q — faqat E-mehmon shakli uchun eslab qolinadi
+    setScannedSex(doc.sex === "M" ? "M" : doc.sex === "F" ? "W" : null)
     if (doc.firstName) setValue("new_guest_first_name", doc.firstName, { shouldDirty: true })
     if (doc.lastName) setValue("new_guest_last_name", doc.lastName, { shouldDirty: true })
     if (doc.birthDate) setValue("new_guest_birth_date", doc.birthDate, { shouldDirty: true })
@@ -600,6 +608,8 @@ export const NewBookingDialog = ({ request, onClose, onCreated, onError }: Props
     setPendingScan(null)
     clearGuestPhoto()
     setEmehmonDraft(EMEHMON_NEW_MAIN, undefined)
+    setScannedSex(null)
+    delete emehmonFilled.current[EMEHMON_NEW_MAIN]
   }
 
   const { data: guestSearchResults = [], isFetching: guestSearchFetching } =
@@ -724,6 +734,8 @@ function SectionMark({
     setLocalError(null)
     setEmehmonOn(true)
     setEmehmonDrafts({})
+    setScannedSex(null)
+    emehmonFilled.current = {}
     setCompanions([])
     setLateCompanions([])
     setCompanionScan(null)
@@ -804,8 +816,9 @@ function SectionMark({
       nationality: watchNationality || "",
       nationalityOther,
       idNumber: watchNewIdNumber || "",
+      sex: scannedSex,
     }),
-    [watchNewFirstName, watchNewLastName, watchNewPassport, watchBirthDate, watchNationality, nationalityOther, watchNewIdNumber]
+    [watchNewFirstName, watchNewLastName, watchNewPassport, watchBirthDate, watchNationality, nationalityOther, watchNewIdNumber, scannedSex]
   )
 
   const chooseGuest = (guest: Guest) => {
@@ -2023,6 +2036,11 @@ function SectionMark({
                 onResult={applyScannedDoc}
               />
               {storeScanImages && <PendingScanImages scan={pendingScan?.images ?? null} />}
+              {emehmonActive && (
+                <p className="rounded-md border border-sky-200 bg-sky-50/60 px-2.5 py-1.5 text-[11px] leading-snug text-sky-800">
+                  {tr("Tug'ilgan sana va passport raqamini kiriting — familiya, ism, jinsi va qolgan ma'lumot E-mehmon bazasidan o'zi to'ladi.")}
+                </p>
+              )}
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1">
                   <label className="text-xs font-medium">{tr("Familiya")}</label>
@@ -2156,14 +2174,22 @@ function SectionMark({
                   value={emehmonDrafts[EMEHMON_NEW_MAIN]}
                   onChange={(form) => setEmehmonDraft(EMEHMON_NEW_MAIN, form)}
                   onOfficial={(person) => {
-                    const filled = guestFormPatch(person, {
-                      firstName: getValues("new_guest_first_name") || "",
-                      lastName: getValues("new_guest_last_name") || "",
-                      idNumber: getValues("new_guest_id_document_number") || "",
-                    })
-                    if (filled.firstName) setValue("new_guest_first_name", filled.firstName, { shouldDirty: true })
-                    if (filled.lastName) setValue("new_guest_last_name", filled.lastName, { shouldDirty: true })
-                    if (filled.idNumber) setValue("new_guest_id_document_number", filled.idNumber, { shouldDirty: true })
+                    const { patch, filled } = guestFormPatch(
+                      person,
+                      {
+                        firstName: getValues("new_guest_first_name") || "",
+                        lastName: getValues("new_guest_last_name") || "",
+                        idNumber: getValues("new_guest_id_document_number") || "",
+                      },
+                      emehmonFilled.current[EMEHMON_NEW_MAIN]
+                    )
+                    emehmonFilled.current[EMEHMON_NEW_MAIN] = filled
+                    if (patch.firstName !== undefined)
+                      setValue("new_guest_first_name", patch.firstName, { shouldDirty: true })
+                    if (patch.lastName !== undefined)
+                      setValue("new_guest_last_name", patch.lastName, { shouldDirty: true })
+                    if (patch.idNumber !== undefined)
+                      setValue("new_guest_id_document_number", patch.idNumber, { shouldDirty: true })
                   }}
                 />
               )}
@@ -2322,7 +2348,12 @@ function SectionMark({
                     source={values}
                     value={emehmonDrafts[`${EMEHMON_NEW_COMPANION}${formId}`]}
                     onChange={(form) => setEmehmonDraft(`${EMEHMON_NEW_COMPANION}${formId}`, form)}
-                    onOfficial={(person) => apply(guestFormPatch(person, values))}
+                    onOfficial={(person) => {
+                      const slot = `${EMEHMON_NEW_COMPANION}${formId}`
+                      const { patch, filled } = guestFormPatch(person, values, emehmonFilled.current[slot])
+                      emehmonFilled.current[slot] = filled
+                      apply(patch)
+                    }}
                   />
                 )
               : undefined

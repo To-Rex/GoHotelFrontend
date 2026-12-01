@@ -4,13 +4,22 @@ import { AlertTriangle, CheckCircle2, ChevronDown, IdCard, Loader2, ScanSearch, 
 import { tr } from "@/i18n"
 import { cn } from "@/lib/utils"
 
-import { useEmehmonConfig, useEmehmonDictionary, useEmehmonProfile } from "../api/emehmon"
-import { draftReady, dropOfficial, needsLookup, startDraft, syncDraft, type GuestSource } from "../lib/booking"
+import { useEmehmonConfig, useEmehmonDictionary, useEmehmonDictionaryDefault, useEmehmonProfile } from "../api/emehmon"
+import {
+  draftReady,
+  dropOfficial,
+  needsLookup,
+  startDraft,
+  syncDraft,
+  withTypeDefaults,
+  type GuestSource,
+} from "../lib/booking"
 import {
   applyLookup,
   citizenFromCode,
   isLocal,
   personProblems,
+  sexFromPinfl,
   sortCountries,
   withCitizen,
   type DictItem,
@@ -44,8 +53,10 @@ interface Props {
   source?: GuestSource
   value: EmehmonForm | undefined
   onChange: (next: EmehmonForm) => void
-  /** Rasmiy bazadan ma'lumot keldi — mehmon formasining bo'sh maydonlarini to'ldirish uchun */
-  onOfficial?: (person: Partial<EmehmonForm>) => void
+  /** Rasmiy bazadan ma'lumot keldi — mehmon formasini (familiya, ism, JSHSHIR)
+   *  to'ldirish uchun. `null` — rasmiy ma'lumot bekor bo'ldi (pasport yoki
+   *  tug'ilgan sana o'zgardi): o'zi to'ldirilgan qiymatlar olib tashlanadi */
+  onOfficial?: (person: Partial<EmehmonForm> | null) => void
   className?: string
 }
 
@@ -57,11 +68,25 @@ export function EmehmonGuestBlock({ guestId, source, value, onChange, onOfficial
   const countries = useMemo(() => sortCountries(countriesRaw ?? []), [countriesRaw])
   const { data: profile, isLoading: profileLoading, isError: profileFailed } = useEmehmonProfile(guestId, !source)
 
-  const defaults = useMemo(
-    () => startDraft({ visitTypeId: cfg?.default_visit_type_id ?? null, guestTypeId: cfg?.default_guest_type_id ?? null }),
-    [cfg?.default_visit_type_id, cfg?.default_guest_type_id]
+  // Standart tashrif maqsadi va mehmon turi: sozlamada tanlangani, bo'lmasa
+  // ma'lumotnomadagi «Mehmon» / «Boshqa» (server nom bo'yicha topadi)
+  const visitDefault = useEmehmonDictionaryDefault("visit-types")
+  const guestDefault = useEmehmonDictionaryDefault("guest-types")
+  const typeDefaults = useMemo(
+    () => ({
+      visitTypeId: cfg?.default_visit_type_id ?? visitDefault,
+      guestTypeId: cfg?.default_guest_type_id ?? guestDefault,
+    }),
+    [cfg?.default_visit_type_id, cfg?.default_guest_type_id, visitDefault, guestDefault]
   )
+  const defaults = useMemo(() => startDraft(typeDefaults), [typeDefaults])
   const form = value ?? defaults
+  /** Xodim tashrif maqsadi / mehmon turini o'zi o'zgartirdi — standart qayta qo'yilmaydi */
+  const typesTouched = useRef<{ visit?: boolean; guest?: boolean }>({})
+  /** Rasmiy bazadan oxirgi kelgan ma'lumot (bekor bo'lganda nimani olib tashlashni bilish uchun) */
+  const given = useRef<Partial<EmehmonForm> | null>(null)
+  const onOfficialRef = useRef(onOfficial)
+  onOfficialRef.current = onOfficial
   /** Rasmiy ma'lumot qaysi kalit (fuqarolik|pasport|sana) uchun shaklda turibdi */
   const [officialKey, setOfficialKey] = useState<string | null>(null)
   const [open, setOpen] = useState<boolean | null>(null)
@@ -86,10 +111,18 @@ export function EmehmonGuestBlock({ guestId, source, value, onChange, onOfficial
       return
     }
     seeded.current = guestId
-    const seededForm = { ...defaults, ...profile.form, visit_type_id: profile.form.visit_type_id ?? defaults.visit_type_id, guest_type_id: profile.form.guest_type_id ?? defaults.guest_type_id }
+    const seededForm = withTypeDefaults({ ...defaults, ...profile.form }, typeDefaults)
     onChangeRef.current(seededForm)
     if (profile.known) setOfficialKey(lookupKey(seededForm.citizen_id, seededForm.passport_number, seededForm.birth_date))
-  }, [source, guestId, profile, profileFailed, value, defaults])
+  }, [source, guestId, profile, profileFailed, value, defaults, typeDefaults])
+
+  // Ma'lumotnoma shakldan KEYIN yuklandi — bo'sh turgan tashrif maqsadi va
+  // mehmon turi standart qiymatni oladi (xodim o'zi o'zgartirganiga tegilmaydi)
+  useEffect(() => {
+    if (!value) return
+    const next = withTypeDefaults(value, typeDefaults, typesTouched.current)
+    if (next !== value) onChangeRef.current(next)
+  }, [value, typeDefaults])
 
   // Kartadagi fuqarolik (ISO kodi) ma'lumotnoma kelgach id'ga aylanadi
   const citizenResolved = useRef<string | null>(null)
@@ -114,10 +147,14 @@ export function EmehmonGuestBlock({ guestId, source, value, onChange, onOfficial
   useEffect(() => {
     if (!officialKey || officialKey === key) return
     setOfficialKey(null)
+    const previous = given.current
+    given.current = null
     if (value) {
-      const cleared = dropOfficial(value)
+      const cleared = dropOfficial(value, previous)
       if (cleared !== value) onChangeRef.current(cleared)
     }
+    // Mehmon formasiga o'zimiz qo'ygan ism va JSHSHIR ham avvalgi odamniki
+    if (previous) onOfficialRef.current?.(null)
   }, [officialKey, key, value])
 
   const local = isLocal(form.citizen_id)
@@ -130,7 +167,11 @@ export function EmehmonGuestBlock({ guestId, source, value, onChange, onOfficial
     local,
     onFound: (person, forKey) => {
       setOfficialKey(forKey)
-      onChangeRef.current(applyLookup(value ?? form, person))
+      given.current = person
+      // Jins javobda bo'lmasa PINFL'dan aniqlanadi — `given`da ham tursin
+      const next = applyLookup(value ?? form, person)
+      if (!person.sex && next.sex) given.current = { ...person, sex: next.sex }
+      onChangeRef.current(next)
       onOfficial?.(person)
     },
   })
@@ -246,7 +287,11 @@ export function EmehmonGuestBlock({ guestId, source, value, onChange, onOfficial
                   className={cn(FIELD, "font-mono")}
                   inputMode="numeric"
                   value={form.pinfl}
-                  onChange={(e) => patch({ pinfl: e.target.value.replace(/\D/g, "").slice(0, 14) })}
+                  onChange={(e) => {
+                    const pinfl = e.target.value.replace(/\D/g, "").slice(0, 14)
+                    // To'liq PINFL kiritildi — jins undan ma'lum (bo'sh bo'lsa qo'yiladi)
+                    patch({ pinfl, sex: form.sex ?? sexFromPinfl(pinfl, form.birth_date) })
+                  }}
                   placeholder="14 raqam"
                 />
               </Labeled>
@@ -264,10 +309,24 @@ export function EmehmonGuestBlock({ guestId, source, value, onChange, onOfficial
               </button>
             </div>
             <Labeled label={tr("Tashrif maqsadi")} required>
-              <DictSelect items={visitTypes} value={form.visit_type_id} onChange={(v) => patch({ visit_type_id: v })} />
+              <DictSelect
+                items={visitTypes}
+                value={form.visit_type_id}
+                onChange={(v) => {
+                  typesTouched.current.visit = true
+                  patch({ visit_type_id: v })
+                }}
+              />
             </Labeled>
             <Labeled label={tr("Mehmon turi")} required>
-              <DictSelect items={guestTypes} value={form.guest_type_id} onChange={(v) => patch({ guest_type_id: v })} />
+              <DictSelect
+                items={guestTypes}
+                value={form.guest_type_id}
+                onChange={(v) => {
+                  typesTouched.current.guest = true
+                  patch({ guest_type_id: v })
+                }}
+              />
             </Labeled>
           </div>
 

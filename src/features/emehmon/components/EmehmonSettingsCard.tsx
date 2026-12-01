@@ -243,7 +243,7 @@ export function EmehmonSettingsCard() {
 
           <Block
             title={tr("Standart qiymatlar")}
-            hint={tr("Ro'yxatga olish shaklida oldindan tanlangan bo'ladi — xodim har safar o'zgartirishi mumkin.")}
+            hint={tr("Ro'yxatga olish shaklida oldindan tanlangan bo'ladi — xodim har safar o'zgartirishi mumkin. Tanlanmasa: tashrif maqsadi — «Mehmon», mehmon turi — «Boshqa» o'zi tanlanadi.")}
           >
             <div className="grid gap-3 sm:grid-cols-3">
               <Labeled label={tr("Tashrif maqsadi")}>

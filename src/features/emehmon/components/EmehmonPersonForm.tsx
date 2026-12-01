@@ -27,6 +27,7 @@ import {
 } from "../api/emehmon"
 import {
   applyLookup,
+  sexFromPinfl,
   canLookup,
   citizenFromCode,
   formProblems,
@@ -318,7 +319,11 @@ export function EmehmonPersonForm({ reservationId, person, window: allowed, onCh
                 className={cn(FIELD, "font-mono")}
                 inputMode="numeric"
                 value={form.pinfl}
-                onChange={(e) => patch({ pinfl: e.target.value.replace(/\D/g, "").slice(0, 14) })}
+                onChange={(e) => {
+                  const pinfl = e.target.value.replace(/\D/g, "").slice(0, 14)
+                  // To'liq PINFL kiritildi — jins undan ma'lum (bo'sh bo'lsa qo'yiladi)
+                  patch({ pinfl, sex: form.sex ?? sexFromPinfl(pinfl, form.birth_date) })
+                }}
                 placeholder="14 raqam"
               />
             </Labeled>

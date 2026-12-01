@@ -105,7 +105,6 @@
   "E-mehmon bergan maxfiy kalitni kiriting": "Введите секретный ключ, выданный E-mehmon",
   "Kalit har mehmonxona va muhitda o'ziniki; E-mehmon uni faqat bir marta ko'rsatadi. Bazada shifrlangan holda saqlanadi va bu yerda qayta ko'rsatilmaydi (faqat oxirgi 4 belgisi).": "У каждой гостиницы и среды свой ключ; E-mehmon показывает его только один раз. В базе хранится в зашифрованном виде и здесь повторно не показывается (только последние 4 символа).",
   "Standart qiymatlar": "Значения по умолчанию",
-  "Ro'yxatga olish shaklida oldindan tanlangan bo'ladi — xodim har safar o'zgartirishi mumkin.": "Будут выбраны в форме регистрации заранее — сотрудник может изменить их каждый раз.",
   "Karta to'lovi E-mehmon'da": "Оплата картой в E-mehmon",
   "Ro'yxatlar login va maxfiy kalit saqlangach E-mehmon'dan yuklanadi.": "Списки загрузятся из E-mehmon после сохранения логина и секретного ключа.",
   "Ish tartibi": "Порядок работы",
@@ -172,5 +171,7 @@
   "E-mehmon'ga faqat xodim kiritgan va tekshirgan shakl yuboriladi: bu davlat tizimiga yoziladigan amal. Faqat integratsiya yoqilgandan keyin kirgan mehmonlar navbatga tushadi.": "В E-mehmon отправляется только форма, введённая и проверенная сотрудником: это запись в государственную систему. В очередь попадают только гости, заселившиеся после включения интеграции.",
   "Tayyorlangan": "Подготовлена",
   "Avtomatik tekshirish vaqtincha to'xtatilgan — kerak bo'lsa «Bazadan tekshirish»ni bosing": "Автопроверка временно приостановлена — при необходимости нажмите «Проверить по базе»",
-  "Bron saqlandi, lekin E-mehmon shakli saqlanmadi — mehmon kirgach uni E-mehmon navbatidan ro'yxatga oling.": "Бронь сохранена, но форма E-mehmon не сохранилась — после заселения зарегистрируйте гостя из очереди E-mehmon."
+  "Bron saqlandi, lekin E-mehmon shakli saqlanmadi — mehmon kirgach uni E-mehmon navbatidan ro'yxatga oling.": "Бронь сохранена, но форма E-mehmon не сохранилась — после заселения зарегистрируйте гостя из очереди E-mehmon.",
+  "Tug'ilgan sana va passport raqamini kiriting — familiya, ism, jinsi va qolgan ma'lumot E-mehmon bazasidan o'zi to'ladi.": "Введите дату рождения и номер паспорта — фамилия, имя, пол и остальные данные заполнятся из базы E-mehmon автоматически.",
+  "Ro'yxatga olish shaklida oldindan tanlangan bo'ladi — xodim har safar o'zgartirishi mumkin. Tanlanmasa: tashrif maqsadi — «Mehmon», mehmon turi — «Boshqa» o'zi tanlanadi.": "Будут выбраны в форме регистрации заранее — сотрудник может изменить их каждый раз. Если не выбрано: цель визита — «Гость», тип гостя — «Другое» подставляются автоматически."
 }

@@ -163,7 +163,26 @@ export function applyLookup(form: EmehmonForm, person: Partial<EmehmonForm>): Em
     if (!(key in next)) continue
     ;(next as unknown as Record<string, unknown>)[key] = value
   }
+  // Jins javobda kelmagan bo'lsa — PINFL'dan aniqlanadi
+  if (!next.sex) next.sex = sexFromPinfl(next.pinfl, next.birth_date)
   return next
+}
+
+/** PINFL (JSHSHIR) dan jins. Birinchi raqam asr va jinsni bildiradi: 1/3/5 —
+ *  erkak, 2/4/6 — ayol (1-2: 1800-yillar, 3-4: 1900-yillar, 5-6: 2000-yillar);
+ *  keyingi olti raqam — tug'ilgan sana (KKOOYY). Tug'ilgan sana ma'lum bo'lsa
+ *  va PINFL unga mos kelmasa — bu boshqa odamning (yoki xato terilgan)
+ *  raqami: jins undan OLINMAYDI. Serverda ham shu qoida
+ *  (emehmon_payload.sex_from_pinfl). */
+export function sexFromPinfl(pinfl: string | null | undefined, birthDate?: string | null): Sex | null {
+  const value = (pinfl || "").replace(/\D/g, "")
+  if (value.length !== 14 || !"123456".includes(value[0])) return null
+  if (birthDate) {
+    const century = ["18", "18", "19", "19", "20", "20"][Number(value[0]) - 1]
+    const encoded = `${century}${value.slice(5, 7)}-${value.slice(3, 5)}-${value.slice(1, 3)}`
+    if (encoded !== birthDate) return null
+  }
+  return "135".includes(value[0]) ? "M" : "W"
 }
 
 /** Fuqarolik almashganda boshqa fuqarolikka tegishli maydonlar tozalanadi. */

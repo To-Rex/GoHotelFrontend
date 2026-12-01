@@ -2,8 +2,28 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 
 import { NATIONALITIES } from "@/features/guests/constants"
 
-import { draftItems, draftReady, dropOfficial, guestFormPatch, needsLookup, startDraft, syncDraft, type GuestSource } from "./booking"
-import { NATIONALITY_CODES, emptyForm, nationalityCode, needsRegistration, personProblems, titleName, type EmehmonForm } from "./emehmon"
+import {
+  draftItems,
+  draftReady,
+  dropOfficial,
+  guestFormPatch,
+  needsLookup,
+  startDraft,
+  syncDraft,
+  withTypeDefaults,
+  type GuestSource,
+} from "./booking"
+import {
+  NATIONALITY_CODES,
+  applyLookup,
+  emptyForm,
+  nationalityCode,
+  needsRegistration,
+  personProblems,
+  sexFromPinfl,
+  titleName,
+  type EmehmonForm,
+} from "./emehmon"
 import {
   autoLookupPaused,
   cachedLookup,
@@ -186,6 +206,77 @@ describe("mehmon formasidan shaklga", () => {
     expect([cleared.sex, cleared.surname, cleared.visit_type_id]).toEqual(["M", "NASIROV", 2]) // xodim tanlagani qoladi
     expect(dropOfficial(cleared)).toBe(cleared)
   })
+
+  it("rasmiy bazadan kelgan jins ham tozalanadi, xodim tanlagani — yo'q", () => {
+    const filled = ready({ sex: "M" })
+    // Jins o'sha javobdan kelgan — u ham avvalgi odamniki
+    expect(dropOfficial(filled, { sex: "M", surname: "NASIROV" }).sex).toBeNull()
+    // Javobda "M" edi, xodim "W" ga o'zgartirgan — tegilmaydi
+    expect(dropOfficial(ready({ sex: "W" }), { sex: "M" }).sex).toBe("W")
+    // Javobda jins bo'lmagan
+    expect(dropOfficial(filled, { surname: "NASIROV" }).sex).toBe("M")
+    expect(dropOfficial(filled, null).sex).toBe("M")
+  })
+
+  it("jins skanerdan yoki JSHSHIR'dan o'zi tanlanadi — faqat bo'sh maydonga", () => {
+    // Skaner (MRZ) o'qigan jins
+    expect(syncDraft(start(), source({ sex: "W" }), COUNTRIES, null).sex).toBe("W")
+    // JSHSHIR: 3 — erkak (1900-yillar), keyin tug'ilgan sana 16.08.87
+    const byPinfl = syncDraft(start(), source({ idNumber: "31608870000011" }), COUNTRIES, null)
+    expect([byPinfl.pinfl, byPinfl.sex]).toEqual(["31608870000011", "M"])
+    expect(syncDraft(start(), source({ idNumber: "41608870000011" }), COUNTRIES, null).sex).toBe("W")
+    // Tug'ilgan sanaga mos kelmaydigan JSHSHIR — jins olinmaydi
+    expect(syncDraft(start(), source({ idNumber: "31234567890123" }), COUNTRIES, null).sex).toBeNull()
+    // Xodim tanlagani yoki rasmiy bazadan kelgani ustiga yozilmaydi
+    const chosen = { ...start(), sex: "W" as const }
+    expect(syncDraft(chosen, source({ sex: "M", idNumber: "31608870000011" }), COUNTRIES, null).sex).toBe("W")
+  })
+})
+
+describe("jins PINFL (JSHSHIR) dan", () => {
+  it("birinchi raqam — asr va jins; tug'ilgan sana mos kelishi shart", () => {
+    expect(sexFromPinfl("31608870000011")).toBe("M")
+    expect(sexFromPinfl("41608870000011")).toBe("W")
+    expect(sexFromPinfl("51608050000011", "2005-08-16")).toBe("M")
+    expect(sexFromPinfl("61608050000011", "2005-08-16")).toBe("W")
+    expect(sexFromPinfl("41608870000011", "1988-08-16")).toBeNull() // boshqa odamning raqami
+    expect(sexFromPinfl("31608870000011", "2087-08-16")).toBeNull() // asr mos emas
+    expect(sexFromPinfl("71608870000011")).toBeNull()
+    expect(sexFromPinfl("3160887")).toBeNull()
+    expect(sexFromPinfl("")).toBeNull()
+    expect(sexFromPinfl(null)).toBeNull()
+  })
+
+  it("rasmiy javobda jins bo'lmasa PINFL'dan qo'yiladi; bo'lsa — javobdagisi", () => {
+    const blank = { ...emptyForm(), birth_date: "1987-08-16" }
+    expect(applyLookup(blank, { surname: "KARIMOVA", pinfl: "41608870000011" }).sex).toBe("W")
+    expect(applyLookup(blank, { sex: "M", pinfl: "41608870000011" }).sex).toBe("M")
+    expect(applyLookup(blank, { surname: "KARIMOVA" }).sex).toBeNull()
+    // Rasmiy jins xodim tanlaganidan ustun
+    expect(applyLookup({ ...blank, sex: "M" }, { sex: "W" }).sex).toBe("W")
+  })
+})
+
+describe("standart tashrif maqsadi va mehmon turi", () => {
+  const defaults = { visitTypeId: 3, guestTypeId: 5 }
+
+  it("bo'sh maydonlar standart qiymatni oladi, tanlangani o'zgarmaydi", () => {
+    const empty = startDraft({ visitTypeId: null, guestTypeId: null })
+    const filled = withTypeDefaults(empty, defaults)
+    expect([filled.visit_type_id, filled.guest_type_id]).toEqual([3, 5])
+    expect(withTypeDefaults(filled, defaults)).toBe(filled) // o'zgarish yo'q — o'sha obyekt
+    const chosen = { ...empty, visit_type_id: 1 }
+    expect(withTypeDefaults(chosen, defaults).visit_type_id).toBe(1)
+    expect(withTypeDefaults(chosen, defaults).guest_type_id).toBe(5)
+  })
+
+  it("ma'lumotnoma hali yuklanmagan bo'lsa bo'sh qoladi; xodim bo'shatgani qayta to'lmaydi", () => {
+    const empty = startDraft({ visitTypeId: null, guestTypeId: null })
+    expect(withTypeDefaults(empty, { visitTypeId: null, guestTypeId: null })).toBe(empty)
+    const kept = withTypeDefaults(empty, defaults, { visit: true })
+    expect([kept.visit_type_id, kept.guest_type_id]).toEqual([null, 5])
+    expect(withTypeDefaults(empty, defaults, { visit: true, guest: true })).toBe(empty)
+  })
 })
 
 describe("qachon bazadan so'raladi va shakl qachon tayyor", () => {
@@ -206,16 +297,61 @@ describe("qachon bazadan so'raladi va shakl qachon tayyor", () => {
     expect(draftReady(undefined)).toBe(false)
   })
 
-  it("rasmiy ma'lumot mehmon formasining faqat BO'SH maydonlarini to'ldiradi", () => {
+  it("rasmiy ma'lumot mehmon formasining BO'SH maydonlarini to'ldiradi", () => {
     const person = { surname: "NASIROV", firstname: "O'TKIR", pinfl: "31234567890123" }
-    expect(guestFormPatch(person, { firstName: "", lastName: "", idNumber: "" })).toEqual({
-      firstName: "O'tkir",
-      lastName: "Nasirov",
-      idNumber: "31234567890123",
+    const full = { firstName: "O'tkir", lastName: "Nasirov", idNumber: "31234567890123" }
+    expect(guestFormPatch(person, { firstName: "", lastName: "", idNumber: "" })).toEqual({ patch: full, filled: full })
+    // Xodim yozgani ustiga yozilmaydi
+    expect(guestFormPatch(person, { firstName: "Utkir", lastName: " ", idNumber: "AA1" })).toEqual({
+      patch: { lastName: "Nasirov" },
+      filled: { lastName: "Nasirov" },
     })
-    expect(guestFormPatch(person, { firstName: "Utkir", lastName: " ", idNumber: "AA1" })).toEqual({ lastName: "Nasirov" })
+    // Javobda ism-familiya yo'q (chet ellik) — hech narsa o'zgarmaydi
+    expect(guestFormPatch({ person_id: "55" }, { firstName: "", lastName: "", idNumber: "" })).toEqual({ patch: {}, filled: {} })
     expect(titleName("ANNE-MARIE DE LA CRUZ")).toBe("Anne-Marie De La Cruz")
     expect(titleName(null)).toBe("")
+  })
+
+  it("pasport tuzatilib boshqa odam topilsa — o'zimiz qo'ygan qiymatlar yangilanadi", () => {
+    const first = guestFormPatch(
+      { surname: "NASIROV", firstname: "AXROR", pinfl: "31234567890123" },
+      { firstName: "", lastName: "", idNumber: "" }
+    )
+    // Formada hali o'zimiz qo'ygan qiymatlar turibdi → yangi odamniki bilan almashadi
+    const second = guestFormPatch(
+      { surname: "KARIMOVA", firstname: "DILNOZA", pinfl: "41608870000011" },
+      { firstName: "Axror", lastName: "Nasirov", idNumber: "31234567890123" },
+      first.filled
+    )
+    expect(second.patch).toEqual({ firstName: "Dilnoza", lastName: "Karimova", idNumber: "41608870000011" })
+    // Xodim ismni o'zi tuzatgan — unga tegilmaydi, qolgani yangilanadi
+    const edited = guestFormPatch(
+      { surname: "KARIMOVA", firstname: "DILNOZA" },
+      { firstName: "Axrorbek", lastName: "Nasirov", idNumber: "31234567890123" },
+      first.filled
+    )
+    expect(edited.patch).toEqual({ lastName: "Karimova" })
+    // Javobda JSHSHIR yo'q — avval qo'yilgani "o'zimizniki" bo'lib qoladi
+    expect(edited.filled).toEqual({ lastName: "Karimova", idNumber: "31234567890123" })
+    // O'sha odam qayta topildi — o'zgarish yo'q
+    const again = guestFormPatch(
+      { surname: "NASIROV", firstname: "AXROR" },
+      { firstName: "Axror", lastName: "Nasirov", idNumber: "" },
+      { firstName: "Axror", lastName: "Nasirov" }
+    )
+    expect(again).toEqual({ patch: {}, filled: { firstName: "Axror", lastName: "Nasirov" } })
+  })
+
+  it("rasmiy ma'lumot bekor bo'lsa — o'zimiz qo'ygan, xodim tegmagan qiymatlar olib tashlanadi", () => {
+    const filled = { firstName: "Axror", lastName: "Nasirov", idNumber: "31234567890123" }
+    expect(guestFormPatch(null, filled, filled)).toEqual({
+      patch: { firstName: "", lastName: "", idNumber: "" },
+      filled: {},
+    })
+    // Xodim familiyani o'zgartirgan — u qoladi
+    expect(guestFormPatch(null, { ...filled, lastName: "Nosirov" }, filled).patch).toEqual({ firstName: "", idNumber: "" })
+    // Hech narsa o'zimiz qo'ymaganmiz — hech narsa o'chmaydi
+    expect(guestFormPatch(null, filled)).toEqual({ patch: {}, filled: {} })
   })
 })
 
