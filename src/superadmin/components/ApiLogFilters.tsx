@@ -5,6 +5,7 @@ import { cn } from "@/lib/utils"
 import { tr } from "@/i18n"
 import {
   CLASS_LABELS,
+  CLIENT_FAILURE_STATUS,
   HTTP_METHODS,
   groupCodes,
   normalizeStatusToken,
@@ -103,6 +104,12 @@ export function StatusPicker({
     { id: "ok", label: tr("Muvaffaqiyatli"), title: "2xx", sel: { tokens: ["2xx"], mode: "include" } },
     { id: "errors", label: tr("Barcha xatolar"), title: "4xx + 5xx", sel: { tokens: ["4xx", "5xx"], mode: "include" } },
     { id: "server", label: tr("Server xatolari"), title: "5xx", sel: { tokens: ["5xx"], mode: "include" } },
+    {
+      id: "unsent",
+      label: tr("Yetib kelmagan"),
+      title: tr("Brauzer serverdan javob olmagan so'rovlar — internet uzilgan yoki ulanish kesilgan"),
+      sel: { tokens: [String(CLIENT_FAILURE_STATUS)], mode: "include" },
+    },
     {
       id: "quiet",
       label: tr("Odatiylarsiz"),

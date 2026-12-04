@@ -146,6 +146,10 @@ export const parseSinceParam = (value: string | null | undefined): number | unde
   return Number.isInteger(n) && n > 0 ? n : undefined
 }
 
+/** Brauzer xabar bergan, serverdan javob OLINMAGAN so'rov (internet uzildi,
+ *  ulanish kesildi). Haqiqiy HTTP kodi emas — backend `CLIENT_FAILURE_STATUS`. */
+export const CLIENT_FAILURE_STATUS = 499
+
 /* --- Holat kodlari nomlari (ko'rsatish uchun) --- */
 
 // i18n:keys
@@ -170,6 +174,7 @@ const STATUS_LABELS: Record<number, string> = {
   422: "Ma'lumot xato",
   423: "Qulflangan",
   429: "Juda ko'p so'rov",
+  499: "Yetib kelmagan",
   500: "Server xatosi",
   502: "Shlyuz xatosi",
   503: "Xizmat ishlamayapti",

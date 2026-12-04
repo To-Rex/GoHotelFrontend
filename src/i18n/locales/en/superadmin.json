@@ -389,5 +389,8 @@
   "Oxirgi 24 soat": "Last 24 hours",
   "Oxirgi 3 kun": "Last 3 days",
   "Filtrdan olib tashlash": "Remove from filter",
-  "Shu holat bo'yicha filtrlash": "Filter by this status"
+  "Shu holat bo'yicha filtrlash": "Filter by this status",
+  "Yetib kelmagan": "Not delivered",
+  "Brauzer serverdan javob olmagan so'rovlar — internet uzilgan yoki ulanish kesilgan": "Requests the browser got no server response for — the internet dropped or the connection was cut",
+  "Mijoz xabari": "Client report"
 }

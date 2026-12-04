@@ -402,5 +402,8 @@
   "Oxirgi 24 soat": "Последние 24 часа",
   "Oxirgi 3 kun": "Последние 3 дня",
   "Filtrdan olib tashlash": "Убрать из фильтра",
-  "Shu holat bo'yicha filtrlash": "Фильтровать по этому статусу"
+  "Shu holat bo'yicha filtrlash": "Фильтровать по этому статусу",
+  "Yetib kelmagan": "Не дошёл",
+  "Brauzer serverdan javob olmagan so'rovlar — internet uzilgan yoki ulanish kesilgan": "Запросы, на которые браузер не получил ответа сервера — пропал интернет или оборвалось соединение",
+  "Mijoz xabari": "Сообщение клиента"
 }

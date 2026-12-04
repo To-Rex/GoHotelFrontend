@@ -33,6 +33,7 @@ import {
 } from "../components/ui"
 import { MethodPicker, StatusPicker } from "../components/ApiLogFilters"
 import {
+  CLIENT_FAILURE_STATUS,
   SINCE_LABELS,
   SINCE_OPTIONS,
   buildStatusParam,
@@ -413,6 +414,7 @@ function sinceLabel(minutes: number): string {
 }
 
 function statusTone(status: number): string {
+  if (status === CLIENT_FAILURE_STATUS) return "bg-violet-500/15 text-violet-300"
   if (status >= 500) return "bg-rose-500/15 text-rose-300"
   if (status >= 400) return "bg-amber-500/15 text-amber-300"
   return "bg-emerald-500/10 text-emerald-300"
@@ -660,7 +662,7 @@ function LogRow({
               statusSelected && "ring-1 ring-white/40"
             )}
           >
-            {row.status}
+            {row.status === CLIENT_FAILURE_STATUS ? tr("Yetib kelmagan") : row.status}
           </button>
           {row.stored && (
             <span
@@ -727,7 +729,10 @@ function LogRow({
               <BodyBlock title={tr("Javob")} text={row.response_body} />
               {row.error && (
                 <div className="lg:col-span-2">
-                  <BodyBlock title={tr("Xato (traceback)")} text={row.error} />
+                  <BodyBlock
+                    title={row.status === CLIENT_FAILURE_STATUS ? tr("Mijoz xabari") : tr("Xato (traceback)")}
+                    text={row.error}
+                  />
                 </div>
               )}
             </div>

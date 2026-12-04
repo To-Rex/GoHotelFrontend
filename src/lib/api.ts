@@ -13,6 +13,11 @@ export const api = axios.create({
     "Content-Type": "application/json",
   },
 });
+import {
+  CLIENT_ERRORS_PATH,
+  flushClientFailures,
+  recordClientFailure,
+} from "./clientErrors";
 import { getDeviceId } from "./deviceId";
 import { HOTEL_BLOCK_MESSAGE_KEY, isHotelBlockCode } from "./hotelBlock";
 import {
@@ -34,6 +39,8 @@ api.interceptors.request.use(
     if (deviceId) {
       config.headers["X-Device-Id"] = deviceId;
     }
+    // Javob kelmasa, qancha kutilgani ma'lum bo'lsin (clientErrors.ts)
+    (config as { _startedAt?: number })._startedAt = Date.now();
     return config;
   },
   (error) => Promise.reject(error)
@@ -58,9 +65,28 @@ export const isDbConflictResponse = (status?: number, code?: unknown): boolean =
   status === 409 && code === DB_CONFLICT_CODE;
 const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
+/* SERVERGA YETIB BORMAGAN SO'ROVLAR.
+
+   Javob umuman kelmasa (internet uzildi, ulanish kesildi), server bundan
+   bexabar qoladi. Bunday so'rov brauzerda eslab qolinadi va aloqa borligi
+   ma'lum bo'lishi bilan (istalgan muvaffaqiyatli javob yoki "online"
+   hodisasi) serverga alohida xabar qilinadi — panel jurnalida «Yetib
+   kelmagan» bo'lib ko'rinadi. Batafsil: clientErrors.ts */
+const reportClientFailures = () =>
+  void flushClientFailures((report) => api.post(CLIENT_ERRORS_PATH, report));
+if (typeof window !== "undefined" && window.addEventListener) {
+  // "online" hodisasi tarmoq hali to'liq tayyor bo'lmasdan keladi — darhol
+  // yuborilgan xabar yana uzilib, keyingi urinish tanaffusga tushib qolardi
+  window.addEventListener("online", () => setTimeout(reportClientFailures, 3000));
+}
+
 api.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    reportClientFailures();
+    return response;
+  },
   async (error) => {
+    if (!error.response) recordClientFailure(error);
     const originalRequest = error.config;
     const url = String(originalRequest?.url || "");
     const isAuthPath = AUTH_PATHS.some((p) => url.includes(p));
