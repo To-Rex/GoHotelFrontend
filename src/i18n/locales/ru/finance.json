@@ -349,5 +349,16 @@
   "90 kundan ko'p": "Более 90 дней",
   "{{title}} · {{amount}} So'm · {{count}} ta to'lov": "{{title}} · {{amount}} сум · платежей: {{count}}",
   "Statistika va davrda qabul qilingan to'lovlar — qidirish, filtrlash va saralash mumkin": "Статистика и платежи за период — поиск, фильтры и сортировка",
-  "Statistika, hujjatlar, to'langan summa va qolgan qarz": "Статистика, документы, оплаченная сумма и остаток долга"
+  "Statistika, hujjatlar, to'langan summa va qolgan qarz": "Статистика, документы, оплаченная сумма и остаток долга",
+  "Excelga yuklash": "Скачать в Excel",
+  "Ko'rsatkich": "Показатель",
+  "Hisobot davri": "Отчётный период",
+  "barcha davr": "весь период",
+  "jami tushum − xarajatlar": "общая выручка − расходы",
+  "To'lov usullari": "Способы оплаты",
+  "Sof qoldiq": "Чистый остаток",
+  "Tafsilot": "Детали",
+  "Moliya hisoboti": "Финансовый отчёт",
+  "Davr hisobotini Excel fayliga yuklab olish: umumiy ko'rsatkichlar, to'lovlar, hisob-fakturalar, xarajatlar va jarimalar": "Скачать отчёт за период в файл Excel: общие показатели, платежи, счета-фактуры, расходы и штрафы",
+  "Tanlangan davrda yozuvlar juda ko'p ({{max}} tadan ortiq). Davrni qisqartirib, qayta urinib ko'ring.": "За выбранный период слишком много записей (больше {{max}}). Сократите период и попробуйте снова."
 }

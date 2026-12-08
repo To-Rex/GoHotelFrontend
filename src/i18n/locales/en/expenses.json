@@ -117,5 +117,9 @@
   "Naqd qism o'zgaradi: xodimning smenasi hali ochiq bo'lsa, kassadagi kutilgan summa ham o'zgaradi. Topshirilgan kassa hisobotlari o'zgarmaydi.": "The cash part changes: if the employee's shift is still open, the expected cash in the drawer changes too. Reports for cash already handed over stay the same.",
   "Hali hech narsa o'zgarmadi — kerakli maydonni tahrirlang.": "Nothing has changed yet — edit the field you need.",
   "O'zgarishlarni saqlash": "Save changes",
-  "Tahrirlanganlar ({{count}})": "Edited ({{count}})"
+  "Tahrirlanganlar ({{count}})": "Edited ({{count}})",
+  "Kiritilgan vaqt": "Entered at",
+  "Toifalar bo'yicha": "By category",
+  "Bu davrda xarajatlar juda ko'p: ro'yxatda faqat oxirgi {{count}} ta yozuv bor, fayl ham shular bilan chiqadi. To'liq hisobot uchun davrni qisqartiring. Baribir yuklab olinsinmi?": "There are too many expenses in this period: the list holds only the latest {{count}} records, and the file will contain only those. Shorten the period for a full report. Download anyway?",
+  "Ro'yxatni (filtr va saralash bilan) Excel fayliga yuklab olish": "Download the list (with filters and sorting) as an Excel file"
 }

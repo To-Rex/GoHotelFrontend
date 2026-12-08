@@ -119,5 +119,9 @@
   "Naqd qism o'zgaradi: xodimning smenasi hali ochiq bo'lsa, kassadagi kutilgan summa ham o'zgaradi. Topshirilgan kassa hisobotlari o'zgarmaydi.": "Меняется наличная часть: если смена сотрудника ещё открыта, ожидаемая сумма в кассе тоже изменится. Отчёты по уже сданной кассе не меняются.",
   "Hali hech narsa o'zgarmadi — kerakli maydonni tahrirlang.": "Пока ничего не изменено — исправьте нужное поле.",
   "O'zgarishlarni saqlash": "Сохранить изменения",
-  "Tahrirlanganlar ({{count}})": "Изменённые ({{count}})"
+  "Tahrirlanganlar ({{count}})": "Изменённые ({{count}})",
+  "Kiritilgan vaqt": "Время внесения",
+  "Toifalar bo'yicha": "По категориям",
+  "Bu davrda xarajatlar juda ko'p: ro'yxatda faqat oxirgi {{count}} ta yozuv bor, fayl ham shular bilan chiqadi. To'liq hisobot uchun davrni qisqartiring. Baribir yuklab olinsinmi?": "За этот период расходов слишком много: в списке только последние {{count}} записей, в файл попадут только они. Для полного отчёта сократите период. Всё равно скачать?",
+  "Ro'yxatni (filtr va saralash bilan) Excel fayliga yuklab olish": "Скачать список (с учётом фильтров и сортировки) в файл Excel"
 }

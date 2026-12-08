@@ -19,6 +19,9 @@ interface ExpensesOptions {
 
 // Xarajatlar ro'yxati — sana oralig'i ixtiyoriy. `enabled` bilan ruxsati
 // yo'q foydalanuvchilar uchun so'rov umuman yuborilmaydi (403 oldini oladi).
+/** Bitta so'rovda olinadigan xarajatlar chegarasi (server: le=1000) */
+export const EXPENSES_LIMIT = 1000;
+
 export const useExpenses = (
   dateFrom?: string,
   dateTo?: string,
@@ -32,7 +35,7 @@ export const useExpenses = (
         params: {
           date_from: dateFrom || undefined,
           date_to: dateTo || undefined,
-          limit: 1000,
+          limit: EXPENSES_LIMIT,
         },
       });
       return Array.isArray(data) ? data : [];

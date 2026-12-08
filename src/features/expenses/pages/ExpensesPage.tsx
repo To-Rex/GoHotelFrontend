@@ -1,12 +1,13 @@
 import { useState, useMemo } from "react"
 import { format } from "date-fns"
-import { TrendingDown, Plus, Trash2, Loader2, User as UserIcon, Tags, X, FilterX, Pencil } from "lucide-react"
-import { useExpenses, useDeleteExpense } from "../api/expenses"
+import { TrendingDown, Plus, Trash2, Loader2, User as UserIcon, Tags, X, FilterX, Pencil, FileSpreadsheet } from "lucide-react"
+import { EXPENSES_LIMIT, useExpenses, useDeleteExpense } from "../api/expenses"
 import { useExpenseCategories } from "../api/expenseCategories"
 import type { Expense } from "@/types/api"
 import { usePermissions } from "@/lib/permissions"
 import { useAuthStore } from "@/store/auth"
 import { apiErrorMessage } from "@/lib/apiError"
+import { EXPORT_PERMISSIONS, downloadXlsx, exportErrorMessage, periodLabel } from "@/lib/excelExport"
 import { Button } from "@/components/ui/button"
 import { DateRangePicker } from "@/components/ui/date-range-picker"
 import {
@@ -58,6 +59,7 @@ import {
   type ExpenseFilters,
 } from "../lib/expenseFilters"
 import { groupExpenses, partsLabel, type ExpenseGroup } from "../lib/expenseGroups"
+import { expenseSheets } from "../lib/expenseExport"
 
 /* Xarajatlar sahifasi.
 
@@ -134,6 +136,8 @@ export const ExpensesPage = () => {
   // belgisi bilan berilmaydi; server ham shunday tekshiradi)
   const canEdit = isAdmin
   const showActions = canEdit || canDelete
+  // Excelga eksport — administrator, menejer va hisobchi (server ham shunday)
+  const canExport = can(...EXPORT_PERMISSIONS)
   const user = useAuthStore((s) => s.user)
 
   const todayStr = format(new Date(), "yyyy-MM-dd")
@@ -265,6 +269,34 @@ export const ExpensesPage = () => {
     setEditingKey(null)
   }
 
+  /* Excelga eksport: ekrandagi ro'yxatning HAMMASI — filtr, qidiruv va
+     saralash bilan, faqat ko'rinib turgan sahifasi emas. */
+  const [exporting, setExporting] = useState(false)
+  const exportExcel = async () => {
+    // Server bitta so'rovda 1000 tagacha yozuv beradi — ro'yxat shu
+    // chegaraga yetgan bo'lsa, fayl ham chala chiqishini yashirmaymiz
+    if (
+      expenses.length >= EXPENSES_LIMIT &&
+      !confirm(tr("Bu davrda xarajatlar juda ko'p: ro'yxatda faqat oxirgi {{count}} ta yozuv bor, fayl ham shular bilan chiqadi. To'liq hisobot uchun davrni qisqartiring. Baribir yuklab olinsinmi?", { count: EXPENSES_LIMIT }))
+    ) {
+      return
+    }
+    const rows = tableView(
+      filteredGroups,
+      { ...table, page: 0 },
+      { search: SEARCH_FIELDS, sort: SORT_ACCESSORS },
+      Number.MAX_SAFE_INTEGER
+    ).rows
+    setExporting(true)
+    try {
+      await downloadXlsx(`${tr("Xarajatlar")} ${periodLabel(dateFrom, dateTo)}`, expenseSheets(rows))
+    } catch (err) {
+      alert(exportErrorMessage(err))
+    } finally {
+      setExporting(false)
+    }
+  }
+
   const onDelete = async (g: ExpenseGroup<Expense>) => {
     const e = g.main
     const question = g.isSplit
@@ -338,6 +370,21 @@ export const ExpensesPage = () => {
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          {canExport && (
+            <Button
+              variant="outline"
+              onClick={exportExcel}
+              disabled={exporting || matched.length === 0}
+              title={tr("Ro'yxatni (filtr va saralash bilan) Excel fayliga yuklab olish")}
+            >
+              {exporting ? (
+                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+              ) : (
+                <FileSpreadsheet className="h-4 w-4 mr-2" />
+              )}
+              {tr("Excelga yuklash")}
+            </Button>
+          )}
           {categoriesReady && canManageCategories && (
             <Button variant="outline" onClick={() => setCategoriesOpen(true)}>
               <Tags className="h-4 w-4 mr-2" />

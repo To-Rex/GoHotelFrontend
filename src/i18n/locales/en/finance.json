@@ -331,5 +331,16 @@
   "90 kundan ko'p": "Over 90 days",
   "{{title}} · {{amount}} So'm · {{count}} ta to'lov": "{{title}} · {{amount}} UZS · {{count}} payments",
   "Statistika va davrda qabul qilingan to'lovlar — qidirish, filtrlash va saralash mumkin": "Statistics and payments received in the period — search, filter and sort",
-  "Statistika, hujjatlar, to'langan summa va qolgan qarz": "Statistics, documents, amount paid and remaining debt"
+  "Statistika, hujjatlar, to'langan summa va qolgan qarz": "Statistics, documents, amount paid and remaining debt",
+  "Excelga yuklash": "Export to Excel",
+  "Ko'rsatkich": "Indicator",
+  "Hisobot davri": "Report period",
+  "barcha davr": "all time",
+  "jami tushum − xarajatlar": "total income − expenses",
+  "To'lov usullari": "Payment methods",
+  "Sof qoldiq": "Net balance",
+  "Tafsilot": "Details",
+  "Moliya hisoboti": "Finance report",
+  "Davr hisobotini Excel fayliga yuklab olish: umumiy ko'rsatkichlar, to'lovlar, hisob-fakturalar, xarajatlar va jarimalar": "Download the period report as an Excel file: summary figures, payments, invoices, expenses and penalties",
+  "Tanlangan davrda yozuvlar juda ko'p ({{max}} tadan ortiq). Davrni qisqartirib, qayta urinib ko'ring.": "There are too many records in the selected period (more than {{max}}). Shorten the period and try again."
 }

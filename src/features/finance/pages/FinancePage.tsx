@@ -16,6 +16,8 @@ import {
   ChevronDown,
   ChevronUp,
   ChevronsUpDown,
+  FileSpreadsheet,
+  Loader2,
 } from "lucide-react"
 import { useFinanceSummary } from "../api/finance"
 import { DateRangePicker } from "@/components/ui/date-range-picker"
@@ -33,6 +35,13 @@ import { PAYMENT_METHOD_LABELS } from "@/lib/paymentMethods"
 import type { SortDir } from "@/lib/tableState"
 import { sortMethodRows } from "../lib/financeFilters"
 import { tr } from "@/i18n"
+import { api } from "@/lib/api"
+import { EXPORT_PERMISSIONS, downloadXlsx, exportErrorMessage, fetchAllRows, periodLabel } from "@/lib/excelExport"
+import { usePermissions } from "@/lib/permissions"
+import { Button } from "@/components/ui/button"
+import type { PenaltyJournal } from "@/features/reservations/api/penalties"
+import type { Expense, Invoice, PaymentRecord } from "@/types/api"
+import { financeSheets } from "../lib/financeExport"
 
 /**
  * Moliya sahifasi.
@@ -317,6 +326,35 @@ export const FinancePage = () => {
 
   const activeSection = SECTIONS.find((s) => s.key === section) ?? SECTIONS[0]
 
+  /* Excel hisobot — tanlangan davr uchun bitta fayl: yig'ma ko'rsatkichlar
+     (ekrandagi bilan bir xil) va ro'yxatlarning TO'LIQ ko'rinishi. Jadvallar
+     ekranda sahifalab keladi, shuning uchun ro'yxatlar shu yerda, tugma
+     bosilganda, oxirigacha yuklab olinadi. */
+  const { can } = usePermissions()
+  const canExport = can(...EXPORT_PERMISSIONS)
+  const [exporting, setExporting] = useState(false)
+  const exportExcel = async () => {
+    if (!summary) return
+    setExporting(true)
+    try {
+      const range = { date_from: dateFrom || undefined, date_to: dateTo || undefined }
+      const [payments, invoices, expenses, penalties] = await Promise.all([
+        fetchAllRows<PaymentRecord>("/finance/payments", { ...range, include_shop: true }),
+        fetchAllRows<Invoice>("/finance/invoices", { ...range, status: statusFilter || undefined }),
+        fetchAllRows<Expense>("/expenses/", range),
+        api.get<PenaltyJournal>("/finance/penalties", { params: range }).then((r) => r.data?.items ?? []),
+      ])
+      await downloadXlsx(
+        `${tr("Moliya hisoboti")} ${periodLabel(dateFrom, dateTo)}`,
+        financeSheets({ from: dateFrom, to: dateTo, summary, methodRows, payments, invoices, expenses, penalties })
+      )
+    } catch (err) {
+      alert(exportErrorMessage(err))
+    } finally {
+      setExporting(false)
+    }
+  }
+
   if (isLoading) {
     return (
       <div className="space-y-4">
@@ -460,6 +498,21 @@ export const FinancePage = () => {
               : tr("Hisobot davri: barcha davr")}
           </p>
         </div>
+        {canExport && (
+          <Button
+            variant="outline"
+            onClick={exportExcel}
+            disabled={exporting}
+            title={tr("Davr hisobotini Excel fayliga yuklab olish: umumiy ko'rsatkichlar, to'lovlar, hisob-fakturalar, xarajatlar va jarimalar")}
+          >
+            {exporting ? (
+              <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+            ) : (
+              <FileSpreadsheet className="h-4 w-4 mr-2" />
+            )}
+            {tr("Excelga yuklash")}
+          </Button>
+        )}
       </div>
 
       {/* Davr tanlash: tez tugmalar + "dan / gacha" sanalar */}
