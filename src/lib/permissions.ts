@@ -22,6 +22,8 @@ export const ROUTE_PERMISSIONS: Record<string, string[]> = {
   // avvalgidek ishlayveradi, chunki u sahifa ruxsatiga bog'liq emas.
   "/guests": ["shift.force_close"],
   "/finance": ["finance.view"],
+  // Kirim-chiqim va kassa pul aylanmasi — Moliya sahifasidan ochiladi
+  "/cashbook": ["finance.view"],
   // Xarajatlar — BARCHA rollar uchun ochiq (bo'sh massiv = hammaga ruxsat);
   // kiritish ham hammaga ochiq, o'chirish esa expense.delete bilan cheklanadi
   "/expenses": [],

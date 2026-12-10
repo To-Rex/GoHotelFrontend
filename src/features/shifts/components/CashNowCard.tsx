@@ -60,6 +60,8 @@ function DrawerRow({ drawer }: { drawer: CashDrawer }) {
           shop: fmt(drawer.shop_cash),
           expenses: fmt(drawer.expenses_cash),
         })}
+        {Number(drawer.incomes_cash || 0) >= 1 &&
+          ` ${tr("+ boshqa kirim {{incomes}}", { incomes: fmt(Number(drawer.incomes_cash)) })}`}
       </p>
       {/* Naqdsiz to'lovlar — bu sessiyada qabul qilingan (kassaga kirmaydi) */}
       <NonCashMethods rows={drawer.methods} compact className="mt-1.5" />

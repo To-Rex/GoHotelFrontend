@@ -290,5 +290,7 @@
   "Kassa oldingi smenalar bo'yicha topshiriladi: faqat qabul qilib olgan pulingizni topshirasiz. Smenangizdagi tushum smena tugagach keyingi xodimga o'tadi.": "Cash is handed over by previous shifts: you hand over only the cash you accepted. Your own shift's takings pass to the next employee when the shift ends.",
   "Admin yoki menejer tasdig'i kutilmoqda — tasdiqlangach ish davom etadi, smenangizdagi tushum kassangizda qoladi. Bu vaqtda ishlash mumkin emas.": "Waiting for admin or manager approval — after that work continues and your shift's takings stay in your drawer. You cannot work in the meantime.",
   "oldingi smena puli": "previous shift's cash",
-  "Oldingi smenalardan qolgan pul topshirilgan ({{time}}). Xodimning o'z smenasidagi tushum keyingi sessiyada davom etadi.": "The cash left from previous shifts was handed over ({{time}}). The employee's own shift takings continue in the next session."
+  "Oldingi smenalardan qolgan pul topshirilgan ({{time}}). Xodimning o'z smenasidagi tushum keyingi sessiyada davom etadi.": "The cash left from previous shifts was handed over ({{time}}). The employee's own shift takings continue in the next session.",
+  "Boshqa kirimlar (naqd)": "Other income (cash)",
+  "+ boshqa kirim {{incomes}}": "+ other income {{incomes}}"
 }

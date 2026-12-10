@@ -139,6 +139,15 @@ describe("breakdownRows", () => {
     expect(total).toBe(100000 + 1200000 + 30000 - 20000 - 50000)
   })
 
+  it("boshqa naqd kirim (Kirim-chiqim) qo'shiladi; eski serverda qator yo'q", () => {
+    const rows = breakdownRows({ opening_cash: 100000, payments_cash: 0, shop_cash: 0, incomes_cash: 70000, expenses_cash: 25000 })
+    expect(rows).toEqual([
+      { key: "opening", amount: 100000, sign: 0 },
+      { key: "incomes", amount: 70000, sign: 1 },
+      { key: "expenses", amount: 25000, sign: -1 },
+    ])
+  })
+
   it("ma'lumot yo'q yoki hammasi nol — bo'sh", () => {
     expect(breakdownRows(undefined)).toEqual([])
     expect(breakdownRows(null)).toEqual([])

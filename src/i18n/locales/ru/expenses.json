@@ -123,5 +123,10 @@
   "Kiritilgan vaqt": "Время внесения",
   "Toifalar bo'yicha": "По категориям",
   "Bu davrda xarajatlar juda ko'p: ro'yxatda faqat oxirgi {{count}} ta yozuv bor, fayl ham shular bilan chiqadi. To'liq hisobot uchun davrni qisqartiring. Baribir yuklab olinsinmi?": "За этот период расходов слишком много: в списке только последние {{count}} записей, в файл попадут только они. Для полного отчёта сократите период. Всё равно скачать?",
-  "Ro'yxatni (filtr va saralash bilan) Excel fayliga yuklab olish": "Скачать список (с учётом фильтров и сортировки) в файл Excel"
+  "Ro'yxatni (filtr va saralash bilan) Excel fayliga yuklab olish": "Скачать список (с учётом фильтров и сортировки) в файл Excel",
+  "Nom o'zgarsa eski kirimlardagi nom ham o'zgaradi. Ishlatilgan toifa o'chirilmaydi — arxivga tushadi.": "При смене названия оно изменится и в старых приходах. Используемая категория не удаляется — уходит в архив.",
+  "{{count}} ta kirim · {{total}} So'm": "приходов: {{count}} · {{total}} сум",
+  "Nom o'zgarsa {{count}} ta kirimdagi toifa nomi ham o'zgaradi.": "При смене названия оно изменится и в {{count}} приходах.",
+  "{{count}} ta kirimda toifa nomi yangilandi": "Название категории обновлено в {{count}} приходах",
+  "\"{{name}}\" toifasi {{count}} ta kirimda ishlatilgan. U arxivga tushadi: tanlovdan chiqadi, kirimlar o'z toifasida qoladi. Davom etasizmi?": "Категория «{{name}}» используется в {{count}} приходах. Она уйдёт в архив: исчезнет из выбора, а приходы останутся в своей категории. Продолжить?"
 }

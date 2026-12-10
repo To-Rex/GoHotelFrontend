@@ -295,6 +295,8 @@ export interface CashBreakdown {
   opening_cash: number;
   payments_cash: number;
   shop_cash: number;
+  /** Boshqa naqd kirimlar (Moliya → Kirim-chiqim); eski serverda yo'q */
+  incomes_cash?: number;
   expenses_cash: number;
   expected_cash: number;
   /** Shu sessiyada qabul qilingan to'lovlar usul bo'yicha (naqd ham,
@@ -355,6 +357,8 @@ export interface CashCut {
   opening_cash: number;
   payments_cash: number;
   shop_cash: number;
+  /** Boshqa naqd kirimlar (Moliya → Kirim-chiqim); eski serverda yo'q */
+  incomes_cash?: number;
   expenses_cash: number;
   /** Kesim momentida kassada bo'lishi kerak bo'lgan pul */
   expected_cash: number;
@@ -388,6 +392,8 @@ export interface CashDrawer extends ShiftSession {
   branch_name?: string | null;
   payments_cash: number;
   shop_cash: number;
+  /** Boshqa naqd kirimlar (Moliya → Kirim-chiqim); eski serverda yo'q */
+  incomes_cash?: number;
   expenses_cash: number;
   expected_cash: number;
 }

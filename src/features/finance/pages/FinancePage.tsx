@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react"
+import { Link } from "react-router-dom"
 import { format } from "date-fns"
 import {
   Wallet,
@@ -18,6 +19,8 @@ import {
   ChevronsUpDown,
   FileSpreadsheet,
   Loader2,
+  ArrowLeftRight,
+  ChevronRight,
 } from "lucide-react"
 import { useFinanceSummary } from "../api/finance"
 import { DateRangePicker } from "@/components/ui/date-range-picker"
@@ -206,6 +209,17 @@ function FinanceNav({
           </button>
         )
       })}
+      {/* Alohida sahifa: kirim-chiqim jurnali va kassa pul aylanmasi */}
+      <Link
+        to="/cashbook"
+        className="flex flex-shrink-0 items-center gap-2.5 rounded-xl border border-transparent px-3 py-2.5 text-left text-gray-600 transition-colors hover:bg-gray-100 lg:w-full"
+      >
+        <span className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg bg-teal-50 text-teal-600">
+          <ArrowLeftRight className="h-4 w-4" />
+        </span>
+        <span className="whitespace-nowrap text-sm font-medium lg:whitespace-normal">{tr("Kirim-chiqim")}</span>
+        <ChevronRight className="ml-auto hidden h-4 w-4 flex-shrink-0 text-gray-400 lg:block" />
+      </Link>
     </nav>
   )
 }

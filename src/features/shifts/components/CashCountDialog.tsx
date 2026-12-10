@@ -89,6 +89,8 @@ const breakdownLabel = (key: BreakdownRow["key"], prev = false): string => {
       return tr("Naqd to'lovlar")
     case "shop":
       return tr("Do'kon (naqd savdo)")
+    case "incomes":
+      return tr("Boshqa kirimlar (naqd)")
     case "expenses":
       return tr("Naqd xarajatlar")
     case "carried":

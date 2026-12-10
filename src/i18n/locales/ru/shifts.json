@@ -300,5 +300,7 @@
   "Kassa oldingi smenalar bo'yicha topshiriladi: faqat qabul qilib olgan pulingizni topshirasiz. Smenangizdagi tushum smena tugagach keyingi xodimga o'tadi.": "Касса сдаётся по предыдущим сменам: вы сдаёте только принятые деньги. Поступления вашей смены после её завершения переходят следующему сотруднику.",
   "Admin yoki menejer tasdig'i kutilmoqda — tasdiqlangach ish davom etadi, smenangizdagi tushum kassangizda qoladi. Bu vaqtda ishlash mumkin emas.": "Ожидается подтверждение администратора или менеджера — после него работа продолжится, поступления вашей смены останутся в вашей кассе. Работать в это время нельзя.",
   "oldingi smena puli": "деньги пред. смены",
-  "Oldingi smenalardan qolgan pul topshirilgan ({{time}}). Xodimning o'z smenasidagi tushum keyingi sessiyada davom etadi.": "Сданы деньги, оставшиеся от предыдущих смен ({{time}}). Поступления собственной смены сотрудника продолжаются в следующей сессии."
+  "Oldingi smenalardan qolgan pul topshirilgan ({{time}}). Xodimning o'z smenasidagi tushum keyingi sessiyada davom etadi.": "Сданы деньги, оставшиеся от предыдущих смен ({{time}}). Поступления собственной смены сотрудника продолжаются в следующей сессии.",
+  "Boshqa kirimlar (naqd)": "Прочие приходы (наличные)",
+  "+ boshqa kirim {{incomes}}": "+ прочий приход {{incomes}}"
 }

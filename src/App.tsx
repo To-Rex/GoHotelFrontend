@@ -20,6 +20,7 @@ import { PermissionsPage } from "./features/employees/pages/PermissionsPage";
 import { SettingsPage } from "./features/settings/pages/SettingsPage";
 import { ReceiptDesignPage } from "./features/settings/pages/ReceiptDesignPage";
 import { ExpensesPage } from "./features/expenses/pages/ExpensesPage";
+import { CashbookPage } from "./features/cashbook/pages/CashbookPage";
 import { DevicesPage } from "./features/devices/pages/DevicesPage";
 import { ShopPage } from "./features/shop/pages/ShopPage";
 import { MyReportsPage } from "./features/reports/pages/MyReportsPage";
@@ -86,6 +87,8 @@ function App() {
           <Route path="guests" element={<GuestsPage />} />
           <Route path="finance" element={<FinancePage />} />
           <Route path="expenses" element={<ExpensesPage />} />
+          {/* Moliya → Kirim-chiqim va kassa pul aylanmasi */}
+          <Route path="cashbook" element={<CashbookPage />} />
           <Route path="devices" element={<DevicesPage />} />
           {/* Dasturlar do'koni — panel yuklagan Android/Windows fayllari */}
           <Route path="apps" element={<AppStoreDownloadsPage />} />

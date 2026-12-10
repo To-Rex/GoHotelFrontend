@@ -32,6 +32,7 @@ import {
   useExpenseCategories,
   useReorderExpenseCategories,
   useUpdateExpenseCategory,
+  type CategoryKind,
   type ExpenseCategory,
 } from "../api/expenseCategories"
 import {
@@ -122,8 +123,34 @@ function ColorPicker({ value, onChange }: { value: string; onChange: (color: str
 }
 
 /** Toifa qatori ko'rinishi (tahrir rejimi bilan). */
+/* Oynadagi matnlar ro'yxat turiga qarab: xarajat toifalari (standart) yoki
+   kirim toifalari (Moliya → Kirim-chiqim). Qoidalar ikkalasida bir xil. */
+const TEXTS = {
+  expense: {
+    title: () => tr("Xarajat toifalari"),
+    description: () =>
+      tr("Nom o'zgarsa eski xarajatlardagi nom ham o'zgaradi. Ishlatilgan toifa o'chirilmaydi — arxivga tushadi."),
+    usage: (count: number, total: string) => tr("{{count}} ta xarajat · {{total}} So'm", { count, total }),
+    renameHint: (count: number) => tr("Nom o'zgarsa {{count}} ta xarajatdagi toifa nomi ham o'zgaradi.", { count }),
+    renamed: (count: number) => tr("{{count}} ta xarajatda toifa nomi yangilandi", { count }),
+    archiveQuestion: (name: string, count: number) =>
+      tr("\"{{name}}\" toifasi {{count}} ta xarajatda ishlatilgan. U arxivga tushadi: tanlovdan chiqadi, xarajatlar o'z toifasida qoladi. Davom etasizmi?", { name, count }),
+  },
+  income: {
+    title: () => tr("Kirim toifalari"),
+    description: () =>
+      tr("Nom o'zgarsa eski kirimlardagi nom ham o'zgaradi. Ishlatilgan toifa o'chirilmaydi — arxivga tushadi."),
+    usage: (count: number, total: string) => tr("{{count}} ta kirim · {{total}} So'm", { count, total }),
+    renameHint: (count: number) => tr("Nom o'zgarsa {{count}} ta kirimdagi toifa nomi ham o'zgaradi.", { count }),
+    renamed: (count: number) => tr("{{count}} ta kirimda toifa nomi yangilandi", { count }),
+    archiveQuestion: (name: string, count: number) =>
+      tr("\"{{name}}\" toifasi {{count}} ta kirimda ishlatilgan. U arxivga tushadi: tanlovdan chiqadi, kirimlar o'z toifasida qoladi. Davom etasizmi?", { name, count }),
+  },
+} as const
+
 function CategoryRow({
   category,
+  kind,
   index,
   count,
   taken,
@@ -133,6 +160,7 @@ function CategoryRow({
   busy,
 }: {
   category: ExpenseCategory
+  kind: CategoryKind
   index: number
   count: number
   /** Boshqa toifalar (nom to'qnashuvini mijozda ham ko'rsatish uchun) */
@@ -206,7 +234,7 @@ function CategoryRow({
         <IconPicker value={icon} onChange={setIcon} colorKey={color} />
         {clean !== category.name && clean && category.usage_count > 0 && (
           <p className="text-[11px] text-amber-700">
-            {tr("Nom o'zgarsa {{count}} ta xarajatdagi toifa nomi ham o'zgaradi.", { count: category.usage_count })}
+            {TEXTS[kind].renameHint(category.usage_count)}
           </p>
         )}
         <div className="flex justify-end gap-2">
@@ -251,10 +279,7 @@ function CategoryRow({
         <p className="truncate text-sm font-medium text-gray-900">{tr(category.name)}</p>
         <p className="truncate text-[11px] text-gray-400">
           {category.usage_count > 0
-            ? tr("{{count}} ta xarajat · {{total}} So'm", {
-                count: category.usage_count,
-                total: fmt(category.usage_total),
-              })
+            ? TEXTS[kind].usage(category.usage_count, fmt(category.usage_total))
             : tr("Hali ishlatilmagan")}
         </p>
       </div>
@@ -279,12 +304,22 @@ function CategoryRow({
   )
 }
 
-export function ExpenseCategoriesDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const { data, isLoading } = useExpenseCategories(true, open)
-  const create = useCreateExpenseCategory()
-  const update = useUpdateExpenseCategory()
-  const remove = useDeleteExpenseCategory()
-  const reorder = useReorderExpenseCategories()
+export function ExpenseCategoriesDialog({
+  open,
+  onClose,
+  kind = "expense",
+}: {
+  open: boolean
+  onClose: () => void
+  /** Qaysi ro'yxat: xarajat toifalari (standart) yoki kirim toifalari */
+  kind?: CategoryKind
+}) {
+  const { data, isLoading } = useExpenseCategories(true, open, kind)
+  const create = useCreateExpenseCategory(kind)
+  const update = useUpdateExpenseCategory(kind)
+  const remove = useDeleteExpenseCategory(kind)
+  const reorder = useReorderExpenseCategories(kind)
+  const texts = TEXTS[kind]
 
   const [newName, setNewName] = useState("")
   const [newIcon, setNewIcon] = useState(FALLBACK_ICON)
@@ -347,10 +382,7 @@ export function ExpenseCategoriesDialog({ open, onClose }: { open: boolean; onCl
   const removeOne = (c: ExpenseCategory) => {
     const question =
       c.usage_count > 0
-        ? tr("\"{{name}}\" toifasi {{count}} ta xarajatda ishlatilgan. U arxivga tushadi: tanlovdan chiqadi, xarajatlar o'z toifasida qoladi. Davom etasizmi?", {
-            name: tr(c.name),
-            count: c.usage_count,
-          })
+        ? texts.archiveQuestion(tr(c.name), c.usage_count)
         : tr("\"{{name}}\" toifasini o'chirasizmi?", { name: tr(c.name) })
     if (!confirm(question)) return
     void run(
@@ -370,11 +402,9 @@ export function ExpenseCategoriesDialog({ open, onClose }: { open: boolean; onCl
             <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary-50 text-primary-600">
               <Tags className="h-4 w-4" />
             </span>
-            {tr("Xarajat toifalari")}
+            {texts.title()}
           </DialogTitle>
-          <DialogDescription className="text-xs text-gray-500">
-            {tr("Nom o'zgarsa eski xarajatlardagi nom ham o'zgaradi. Ishlatilgan toifa o'chirilmaydi — arxivga tushadi.")}
-          </DialogDescription>
+          <DialogDescription className="text-xs text-gray-500">{texts.description()}</DialogDescription>
         </DialogHeader>
 
         <div className="min-w-0 space-y-4 px-5 py-4">
@@ -444,6 +474,7 @@ export function ExpenseCategoriesDialog({ open, onClose }: { open: boolean; onCl
                 <CategoryRow
                   key={c.id}
                   category={c}
+                  kind={kind}
                   index={i}
                   count={active.length}
                   taken={all.filter((o) => o.id !== c.id)}
@@ -454,9 +485,7 @@ export function ExpenseCategoriesDialog({ open, onClose }: { open: boolean; onCl
                     await run(async () => {
                       const res = await update.mutateAsync({ id: c.id, ...payload })
                       if (res.renamed_expenses) {
-                        setNotice(
-                          tr("{{count}} ta xarajatda toifa nomi yangilandi", { count: res.renamed_expenses })
-                        )
+                        setNotice(texts.renamed(res.renamed_expenses))
                       }
                     })
                   }}
@@ -493,10 +522,7 @@ export function ExpenseCategoriesDialog({ open, onClose }: { open: boolean; onCl
                         <div className="min-w-0 flex-1">
                           <p className="truncate text-sm font-medium text-gray-500">{tr(c.name)}</p>
                           <p className="truncate text-[11px] text-gray-400">
-                            {tr("{{count}} ta xarajat · {{total}} So'm", {
-                              count: c.usage_count,
-                              total: fmt(c.usage_total),
-                            })}
+                            {texts.usage(c.usage_count, fmt(c.usage_total))}
                           </p>
                         </div>
                         <Button

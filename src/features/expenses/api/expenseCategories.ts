@@ -9,7 +9,15 @@ import { api } from "@/lib/api"
  * nomlarning o'zi: belgi, rang, tartib, arxiv. Toifa qayta nomlansa
  * xarajatlardagi nom ham o'zgaradi; ishlatilgan toifa o'chirilmaydi —
  * arxivga tushadi. Qoidalar backendda: `expense_category_service.py`.
+ *
+ * KIRIM toifalari (Moliya → Kirim-chiqim) — xuddi shu yo'llar `kind=income`
+ * bilan: mustaqil ro'yxat, qoidalari bir xil. `kind` berilmasa — avvalgidek
+ * xarajat toifalari.
  */
+
+export type CategoryKind = "expense" | "income"
+
+const kindParams = (kind: CategoryKind) => (kind === "income" ? { kind } : {})
 
 export interface ExpenseCategory {
   id: string
@@ -45,12 +53,19 @@ export interface ExpenseCategoryPayload {
 const BASE = "/expenses/categories"
 
 /** Toifalar ro'yxati. `includeArchived` — boshqaruv oynasi uchun. */
-export const useExpenseCategories = (includeArchived = false, enabled = true) =>
+export const useExpenseCategories = (
+  includeArchived = false,
+  enabled = true,
+  kind: CategoryKind = "expense"
+) =>
   useQuery({
-    queryKey: ["expenseCategories", includeArchived],
+    queryKey:
+      kind === "income"
+        ? ["expenseCategories", includeArchived, kind]
+        : ["expenseCategories", includeArchived],
     queryFn: async () => {
       const { data } = await api.get<ExpenseCategoriesResponse>(BASE, {
-        params: { include_archived: includeArchived || undefined },
+        params: { include_archived: includeArchived || undefined, ...kindParams(kind) },
       })
       return {
         items: Array.isArray(data?.items) ? data.items : [],
@@ -70,6 +85,9 @@ const AFFECTED_KEYS = [
   ["expenses"],
   ["financeSummary"],
   ["myReport"],
+  // Kirim toifasi qayta nomlansa kirimlar va pul aylanmasi ham yangilanadi
+  ["incomes"],
+  ["cashFlow"],
 ]
 
 function useInvalidateCategories() {
@@ -79,24 +97,25 @@ function useInvalidateCategories() {
   }
 }
 
-export const useCreateExpenseCategory = () => {
+export const useCreateExpenseCategory = (kind: CategoryKind = "expense") => {
   const invalidate = useInvalidateCategories()
   return useMutation({
     mutationFn: async (payload: ExpenseCategoryPayload) => {
-      const { data } = await api.post<ExpenseCategory>(BASE, payload)
+      const { data } = await api.post<ExpenseCategory>(BASE, payload, { params: kindParams(kind) })
       return data
     },
     onSuccess: invalidate,
   })
 }
 
-export const useUpdateExpenseCategory = () => {
+export const useUpdateExpenseCategory = (kind: CategoryKind = "expense") => {
   const invalidate = useInvalidateCategories()
   return useMutation({
     mutationFn: async ({ id, ...payload }: ExpenseCategoryPayload & { id: string }) => {
       const { data } = await api.put<ExpenseCategory & { renamed_expenses?: number }>(
         `${BASE}/${id}`,
-        payload
+        payload,
+        { params: kindParams(kind) }
       )
       return data
     },
@@ -112,22 +131,28 @@ export interface ExpenseCategoryDeleteResult {
 }
 
 /** Ishlatilmagan toifa o'chadi, ishlatilgani arxivga tushadi (javobda qaysi biri). */
-export const useDeleteExpenseCategory = () => {
+export const useDeleteExpenseCategory = (kind: CategoryKind = "expense") => {
   const invalidate = useInvalidateCategories()
   return useMutation({
     mutationFn: async (id: string) => {
-      const { data } = await api.delete<ExpenseCategoryDeleteResult>(`${BASE}/${id}`)
+      const { data } = await api.delete<ExpenseCategoryDeleteResult>(`${BASE}/${id}`, {
+        params: kindParams(kind),
+      })
       return data
     },
     onSuccess: invalidate,
   })
 }
 
-export const useReorderExpenseCategories = () => {
+export const useReorderExpenseCategories = (kind: CategoryKind = "expense") => {
   const invalidate = useInvalidateCategories()
   return useMutation({
     mutationFn: async (ids: string[]) => {
-      const { data } = await api.put<ExpenseCategory[]>(`${BASE}/reorder`, { ids })
+      const { data } = await api.put<ExpenseCategory[]>(
+        `${BASE}/reorder`,
+        { ids },
+        { params: kindParams(kind) }
+      )
       return Array.isArray(data) ? data : []
     },
     onSuccess: invalidate,

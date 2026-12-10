@@ -77,6 +77,7 @@ export const useCreateExpense = () => {
       qc.invalidateQueries({ queryKey: ['expenses'] });
       // Naqd xarajat kassadan chiqadi — kutilgan summa qayta hisoblansin
       qc.invalidateQueries({ queryKey: ['shiftExpectedCash'] });
+      qc.invalidateQueries({ queryKey: ['cashFlow'] });
     },
   });
 };
@@ -108,6 +109,7 @@ const EXPENSE_AFFECTED_KEYS = [
   ['cashOverview'],
   ['shiftHistory'],
   ['expenseCategories'],
+  ['cashFlow'],
 ];
 
 export const useUpdateExpense = () => {
@@ -141,6 +143,7 @@ export const useDeleteExpense = () => {
       qc.invalidateQueries({ queryKey: ['expenses'] });
       // Naqd xarajat kassadan chiqadi — kutilgan summa qayta hisoblansin
       qc.invalidateQueries({ queryKey: ['shiftExpectedCash'] });
+      qc.invalidateQueries({ queryKey: ['cashFlow'] });
     },
   });
 };

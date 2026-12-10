@@ -75,7 +75,7 @@ export const checkCount = (expected: number, counted: number | null): CountCheck
 
 /** Kassa tarkibining bir qatori. */
 export interface BreakdownRow {
-  key: "opening" | "payments" | "shop" | "expenses" | "carried"
+  key: "opening" | "payments" | "shop" | "incomes" | "expenses" | "carried"
   /** Musbat son; belgisi — `sign` */
   amount: number
   /** `0` — boshlang'ich summa (belgisiz), `1` — qo'shiladi, `-1` — ayiriladi */
@@ -86,6 +86,8 @@ export interface BreakdownSource {
   opening_cash?: number | null
   payments_cash?: number | null
   shop_cash?: number | null
+  /** Boshqa naqd kirimlar (Moliya → Kirim-chiqim); eski serverda yo'q */
+  incomes_cash?: number | null
   expenses_cash?: number | null
 }
 
@@ -101,6 +103,7 @@ export const breakdownRows = (
     { key: "opening", amount: Number(source.opening_cash || 0), sign: 0 },
     { key: "payments", amount: Number(source.payments_cash || 0), sign: 1 },
     { key: "shop", amount: Number(source.shop_cash || 0), sign: 1 },
+    { key: "incomes", amount: Number(source.incomes_cash || 0), sign: 1 },
     { key: "expenses", amount: Number(source.expenses_cash || 0), sign: -1 },
     { key: "carried", amount: Number(carried || 0), sign: -1 },
   ]

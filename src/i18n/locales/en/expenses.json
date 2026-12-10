@@ -121,5 +121,10 @@
   "Kiritilgan vaqt": "Entered at",
   "Toifalar bo'yicha": "By category",
   "Bu davrda xarajatlar juda ko'p: ro'yxatda faqat oxirgi {{count}} ta yozuv bor, fayl ham shular bilan chiqadi. To'liq hisobot uchun davrni qisqartiring. Baribir yuklab olinsinmi?": "There are too many expenses in this period: the list holds only the latest {{count}} records, and the file will contain only those. Shorten the period for a full report. Download anyway?",
-  "Ro'yxatni (filtr va saralash bilan) Excel fayliga yuklab olish": "Download the list (with filters and sorting) as an Excel file"
+  "Ro'yxatni (filtr va saralash bilan) Excel fayliga yuklab olish": "Download the list (with filters and sorting) as an Excel file",
+  "Nom o'zgarsa eski kirimlardagi nom ham o'zgaradi. Ishlatilgan toifa o'chirilmaydi — arxivga tushadi.": "Renaming also updates old income entries. A category in use is never deleted — it is archived.",
+  "{{count}} ta kirim · {{total}} So'm": "{{count}} income entries · {{total}} UZS",
+  "Nom o'zgarsa {{count}} ta kirimdagi toifa nomi ham o'zgaradi.": "Renaming will also update the category name in {{count}} income entries.",
+  "{{count}} ta kirimda toifa nomi yangilandi": "Category name updated in {{count}} income entries",
+  "\"{{name}}\" toifasi {{count}} ta kirimda ishlatilgan. U arxivga tushadi: tanlovdan chiqadi, kirimlar o'z toifasida qoladi. Davom etasizmi?": "Category \"{{name}}\" is used by {{count}} income entries. It will be archived: removed from the picker, while the entries keep their category. Continue?"
 }

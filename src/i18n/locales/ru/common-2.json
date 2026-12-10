@@ -248,5 +248,7 @@
   "ertasi kun: {{date}}": "следующий день: {{date}}",
   "Yordamchi": "Ассистент",
   "AI sarfi": "Расход ИИ",
-  "AI yordamchi": "ИИ-ассистент"
+  "AI yordamchi": "ИИ-ассистент",
+  "Kirim-chiqim": "Приход-расход",
+  "Kirim toifalari": "Категории приходов"
 }
