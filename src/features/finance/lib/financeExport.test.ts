@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 
 import type { Expense, FinanceSummary, Invoice, PaymentRecord } from "@/types/api"
-import { financeSheets, type MethodRow } from "./financeExport"
+import { financeSheets, staffSheet, type MethodRow } from "./financeExport"
 
 /* Moliya Excel hisoboti: yig'ma varaqlar ekrandagi raqamlar bilan bir xil,
    ro'yxat varaqlari — davrning to'liq yozuvlari. */
@@ -97,6 +97,27 @@ describe("moliya eksporti", () => {
     expect(expenseList.rows).toHaveLength(1)
     expect(expenseList.rows[0]).toMatchObject({ title: "Ta'mir", amount: 100_000 })
     expect(penalties.rows[0]).toMatchObject({ kind: "Kech chiqish", amount: 80_000, notes: "2 soat", room: "12", time: "2026-12-04T09:00:00+00:00" })
+  })
+
+  it("xodimlar: ish vaqti, qabul qilingan pul va chiqim — berilsa alohida varaq", () => {
+    const row = {
+      user_id: "u1", name: "Dilnoza Rahimova", revenue: 1_030_000, income: 1_000_000, payment_count: 4, refunds: 0,
+      shop: 30_000, shop_count: 1, expense: 120_000, expense_count: 2,
+      worked_minutes: 990, session_count: 2, other_income: 200_000, other_income_count: 1,
+    }
+    const sheet = staffSheet([row, { ...row, user_id: null, name: null, worked_minutes: undefined, session_count: undefined, other_income: undefined }])
+    expect(sheet.rows[0]).toEqual({
+      name: "Dilnoza Rahimova", worked: "16 soat 30 daq", hours: 16.5, sessions: 2,
+      payments: 1_000_000, shop: 30_000, other: 200_000, received: 1_230_000, expense: 120_000,
+    })
+    // Eski server (ish vaqti yo'q) va o'chirilgan xodim
+    expect(sheet.rows[1]).toMatchObject({ name: "Noma'lum", worked: "—", hours: 0, other: 0, received: 1_030_000 })
+    expect(sheet.columns.every((c) => c.kind)).toBe(true)
+    // Soat va smenalar soni qo'shilmaydi ("Jami" faqat pul ustunlarida)
+    expect(sheet.columns.filter((c) => c.kind === "money").map((c) => c.key)).toEqual(["payments", "shop", "other", "received", "expense"])
+
+    const withStaff = financeSheets({ from: "", to: "", summary, methodRows, payments: [], invoices: [], expenses: [], penalties: [], staff: [row] })
+    expect(withStaff.map((s) => s.name)).toEqual(["Umumiy", "To'lov usullari", "Xarajat toifalari", "To'lovlar", "Xodimlar", "Hisob-fakturalar", "Xarajatlar", "Jarimalar"])
   })
 
   it("barcha ustunlarning turi berilgan, qatorlarda ortiqcha maydon yo'q", () => {

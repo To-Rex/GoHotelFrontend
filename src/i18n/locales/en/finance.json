@@ -342,5 +342,13 @@
   "Tafsilot": "Details",
   "Moliya hisoboti": "Finance report",
   "Davr hisobotini Excel fayliga yuklab olish: umumiy ko'rsatkichlar, to'lovlar, hisob-fakturalar, xarajatlar va jarimalar": "Download the period report as an Excel file: summary figures, payments, invoices, expenses and penalties",
-  "Tanlangan davrda yozuvlar juda ko'p ({{max}} tadan ortiq). Davrni qisqartirib, qayta urinib ko'ring.": "There are too many records in the selected period (more than {{max}}). Shorten the period and try again."
+  "Tanlangan davrda yozuvlar juda ko'p ({{max}} tadan ortiq). Davrni qisqartirib, qayta urinib ko'ring.": "There are too many records in the selected period (more than {{max}}). Shorten the period and try again.",
+  "Xodimlar hisoboti: ish vaqti va pul": "Staff report: hours worked and money",
+  "Tanlangan davrda xodimlar smena ochmagan va pul harakati bo'lmagan": "No shifts were opened and no money moved in the selected period",
+  "Ishlagan vaqt": "Time worked",
+  "Boshqa kirim": "Other income",
+  "Jami qabul qildi": "Total received",
+  "{{count}} ta smena": "{{count}} shifts",
+  "qaytarim −{{amount}}": "refunds −{{amount}}",
+  "Ish vaqti — xodim ochgan smenalarning tanlangan davrga tushgan qismi (ochiq smena hozirgacha sanaladi); smena ochmagan xodimda vaqt ko'rsatilmaydi. Pul — yozuvni kiritgan xodim bo'yicha, qaytarimlar ayirilgan.": "Time worked is the part of the employee's shifts that falls inside the selected period (an open shift counts up to now); employees who opened no shift show no time. Money is attributed to the employee who entered the record, refunds deducted."
 }

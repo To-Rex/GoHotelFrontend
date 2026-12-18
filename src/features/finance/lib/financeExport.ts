@@ -5,7 +5,8 @@ import { expenseListSheet } from "@/features/expenses/lib/expenseExport"
 import { penaltyKindLabel, type PenaltyJournalItem } from "@/features/reservations/api/penalties"
 import type { Expense, FinanceSummary, Invoice, PaymentRecord } from "@/types/api"
 import { tr } from "@/i18n"
-import { invoiceStatusLabel } from "./financeStats"
+import type { StaffReportRow } from "../api/financeStats"
+import { invoiceStatusLabel, staffReceived, workedLabel } from "./financeStats"
 import { humanNote, purposeBadges, purposeTitle } from "./paymentPurpose"
 
 /* Moliya sahifasining Excel hisoboti — tanlangan davr uchun bitta fayl:
@@ -37,6 +38,8 @@ export interface FinanceExportData {
   invoices: readonly Invoice[]
   expenses: readonly Expense[]
   penalties: readonly PenaltyJournalItem[]
+  /** Xodimlar hisoboti (ish vaqti va pul); berilmasa varaq chiqmaydi */
+  staff?: readonly StaffReportRow[]
 }
 
 const day = (value?: string | null) => String(value || "").slice(0, 10) || null
@@ -206,6 +209,36 @@ export function penaltiesSheet(penalties: readonly PenaltyJournalItem[]): XlsxSh
   }
 }
 
+/** Xodimlar: ishlagan vaqti, qabul qilgan puli va chiqimi. */
+export function staffSheet(staff: readonly StaffReportRow[]): XlsxSheet {
+  return {
+    name: tr("Xodimlar"),
+    columns: [
+      { key: "name", label: tr("Xodim"), kind: "text" },
+      { key: "worked", label: tr("Ishlagan vaqt"), kind: "text" },
+      // Soat o'nlik sonda (16.5) — ish haqi hisobi uchun; "Jami" chiqmaydi
+      { key: "hours", label: tr("Soat"), kind: "number" },
+      { key: "sessions", label: tr("Smenalar"), kind: "number" },
+      { key: "payments", label: tr("Bron to'lovlari"), kind: "money" },
+      { key: "shop", label: tr("Do'kon"), kind: "money" },
+      { key: "other", label: tr("Boshqa kirim"), kind: "money" },
+      { key: "received", label: tr("Jami qabul qildi"), kind: "money" },
+      { key: "expense", label: tr("Chiqim"), kind: "money" },
+    ],
+    rows: staff.map((r) => ({
+      name: r.name || tr("Noma'lum"),
+      worked: workedLabel(r.worked_minutes),
+      hours: Math.round((Number(r.worked_minutes || 0) / 60) * 100) / 100,
+      sessions: Number(r.session_count || 0),
+      payments: Number(r.income || 0),
+      shop: Number(r.shop || 0),
+      other: Number(r.other_income || 0),
+      received: staffReceived(r),
+      expense: Number(r.expense || 0),
+    })),
+  }
+}
+
 /** Butun hisobot — varaqlar tartibi sahifadagi bo'limlar tartibida. */
 export function financeSheets(data: FinanceExportData): XlsxSheet[] {
   return [
@@ -213,6 +246,7 @@ export function financeSheets(data: FinanceExportData): XlsxSheet[] {
     methodsSheet(data.methodRows),
     categoriesSheet(data.summary),
     paymentsSheet(data.payments),
+    ...(data.staff?.length ? [staffSheet(data.staff)] : []),
     invoicesSheet(data.invoices),
     expenseListSheet(groupExpenses([...data.expenses])),
     penaltiesSheet(data.penalties),

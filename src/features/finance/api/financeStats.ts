@@ -149,3 +149,46 @@ export const useInvoiceStats = ({
     placeholderData: keepPreviousData,
   })
 }
+
+/** Xodimlar hisoboti qatori (`/finance/by-staff?work=true`): kim necha soat
+ *  ishlagan, qancha pul qabul qilgan va qancha chiqim qilgan. */
+export interface StaffReportRow {
+  user_id: string | null
+  name: string | null
+  /** Bron to'lovlari + do'kon, qaytarimlar ayirilgan */
+  revenue: number
+  /** Bron to'lovlari (qaytarimlar ayirilgan) */
+  income: number
+  payment_count: number
+  refunds: number
+  shop: number
+  shop_count: number
+  expense: number
+  expense_count: number
+  /** Smena sessiyalarining davrga tushgan qismi; eski serverda yo'q */
+  worked_minutes?: number
+  session_count?: number
+  /** Boshqa kirimlar (Kirim-chiqim); eski serverda yo'q */
+  other_income?: number
+  other_income_count?: number
+}
+
+export interface StaffReport {
+  items: StaffReportRow[]
+  total: Pick<StaffReportRow, "revenue" | "income" | "shop" | "refunds" | "expense" | "worked_minutes" | "other_income">
+}
+
+export const useStaffReport = (dateFrom?: string, dateTo?: string, enabled = true) => {
+  const params = compact({ date_from: dateFrom, date_to: dateTo, work: true })
+  return useQuery({
+    // To'lovlar kaliti ostida: to'lov qabul qilinsa hisobot ham yangilanadi
+    queryKey: ["paymentsPage", "staff-report", params],
+    queryFn: async () => {
+      const { data } = await api.get<StaffReport>("/finance/by-staff", { params })
+      return data
+    },
+    enabled,
+    retry,
+    placeholderData: keepPreviousData,
+  })
+}

@@ -360,5 +360,13 @@
   "Tafsilot": "Детали",
   "Moliya hisoboti": "Финансовый отчёт",
   "Davr hisobotini Excel fayliga yuklab olish: umumiy ko'rsatkichlar, to'lovlar, hisob-fakturalar, xarajatlar va jarimalar": "Скачать отчёт за период в файл Excel: общие показатели, платежи, счета-фактуры, расходы и штрафы",
-  "Tanlangan davrda yozuvlar juda ko'p ({{max}} tadan ortiq). Davrni qisqartirib, qayta urinib ko'ring.": "За выбранный период слишком много записей (больше {{max}}). Сократите период и попробуйте снова."
+  "Tanlangan davrda yozuvlar juda ko'p ({{max}} tadan ortiq). Davrni qisqartirib, qayta urinib ko'ring.": "За выбранный период слишком много записей (больше {{max}}). Сократите период и попробуйте снова.",
+  "Xodimlar hisoboti: ish vaqti va pul": "Отчёт по сотрудникам: рабочее время и деньги",
+  "Tanlangan davrda xodimlar smena ochmagan va pul harakati bo'lmagan": "За выбранный период сотрудники не открывали смены и движения денег не было",
+  "Ishlagan vaqt": "Отработано",
+  "Boshqa kirim": "Прочий приход",
+  "Jami qabul qildi": "Всего принял",
+  "{{count}} ta smena": "смен: {{count}}",
+  "qaytarim −{{amount}}": "возврат −{{amount}}",
+  "Ish vaqti — xodim ochgan smenalarning tanlangan davrga tushgan qismi (ochiq smena hozirgacha sanaladi); smena ochmagan xodimda vaqt ko'rsatilmaydi. Pul — yozuvni kiritgan xodim bo'yicha, qaytarimlar ayirilgan.": "Рабочее время — часть открытых сотрудником смен, попавшая в выбранный период (открытая смена считается до текущего момента); у сотрудника без смен время не показывается. Деньги — по сотруднику, который внёс запись, возвраты вычтены."
 }

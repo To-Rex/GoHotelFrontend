@@ -192,3 +192,20 @@ export const tickStep = (n: number): number => (n <= 16 ? 1 : n <= 31 ? 2 : n <=
 /** Ustun izohi: "12 noyabr · 1,250,000 · 8 ta to'lov" */
 export const barTooltip = (b: DayBar): string =>
   tr("{{title}} · {{amount}} So'm · {{count}} ta to'lov", { title: b.title, amount: fmt(b.amount), count: b.count })
+
+/* --- Xodimlar hisoboti ----------------------------------------------- */
+
+/** Ishlagan vaqt: "42 soat 30 daq". 0 — "—" (xodim smena ochmagan). */
+export const workedLabel = (minutes?: number | null): string => {
+  const total = Math.max(0, Math.round(Number(minutes || 0)))
+  if (!total) return "—"
+  const h = Math.floor(total / 60)
+  const m = total % 60
+  if (!h) return tr("{{m}} daq", { m })
+  return m ? tr("{{h}} soat {{m}} daq", { h, m }) : tr("{{h}} soat", { h })
+}
+
+/** Xodim qabul qilgan jami pul: bron to'lovlari + do'kon + boshqa kirim
+ *  (qaytarimlar ayirilgan). */
+export const staffReceived = (row: { revenue?: number; other_income?: number }): number =>
+  Number(row.revenue || 0) + Number(row.other_income || 0)

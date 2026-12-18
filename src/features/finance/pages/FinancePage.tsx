@@ -43,6 +43,7 @@ import { EXPORT_PERMISSIONS, downloadXlsx, exportErrorMessage, fetchAllRows, per
 import { usePermissions } from "@/lib/permissions"
 import { Button } from "@/components/ui/button"
 import type { PenaltyJournal } from "@/features/reservations/api/penalties"
+import type { StaffReport } from "../api/financeStats"
 import type { Expense, Invoice, PaymentRecord } from "@/types/api"
 import { financeSheets } from "../lib/financeExport"
 
@@ -352,15 +353,20 @@ export const FinancePage = () => {
     setExporting(true)
     try {
       const range = { date_from: dateFrom || undefined, date_to: dateTo || undefined }
-      const [payments, invoices, expenses, penalties] = await Promise.all([
+      const [payments, invoices, expenses, penalties, staff] = await Promise.all([
         fetchAllRows<PaymentRecord>("/finance/payments", { ...range, include_shop: true }),
         fetchAllRows<Invoice>("/finance/invoices", { ...range, status: statusFilter || undefined }),
         fetchAllRows<Expense>("/expenses/", range),
         api.get<PenaltyJournal>("/finance/penalties", { params: range }).then((r) => r.data?.items ?? []),
+        // Xodimlar hisoboti (ish vaqti va pul); olinmasa — fayl usiz chiqadi
+        api
+          .get<StaffReport>("/finance/by-staff", { params: { ...range, work: true } })
+          .then((r) => r.data?.items ?? [])
+          .catch(() => []),
       ])
       await downloadXlsx(
         `${tr("Moliya hisoboti")} ${periodLabel(dateFrom, dateTo)}`,
-        financeSheets({ from: dateFrom, to: dateTo, summary, methodRows, payments, invoices, expenses, penalties })
+        financeSheets({ from: dateFrom, to: dateTo, summary, methodRows, payments, invoices, expenses, penalties, staff })
       )
     } catch (err) {
       alert(exportErrorMessage(err))

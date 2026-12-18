@@ -10,7 +10,9 @@ import {
   percentText,
   purposeLabel,
   shareRows,
+  staffReceived,
   tickStep,
+  workedLabel,
 } from "./financeStats"
 
 describe("yorliqlar", () => {
@@ -111,5 +113,21 @@ describe("kunlik ustunlar", () => {
     expect(tickStep(30)).toBe(2)
     expect(tickStep(40)).toBe(5)
     expect(tickStep(62)).toBe(7)
+  })
+})
+
+describe("xodimlar hisoboti", () => {
+  it("ishlagan vaqt: soat va daqiqa; smena ochilmagan — chiziqcha", () => {
+    expect(workedLabel(990)).toBe("16 soat 30 daq")
+    expect(workedLabel(480)).toBe("8 soat")
+    expect(workedLabel(45)).toBe("45 daq")
+    expect(workedLabel(0)).toBe("—")
+    expect(workedLabel(undefined)).toBe("—")
+  })
+
+  it("qabul qilgan pul = bron to'lovlari + do'kon + boshqa kirim", () => {
+    expect(staffReceived({ revenue: 1_030_000, other_income: 200_000 })).toBe(1_230_000)
+    // Eski server: boshqa kirim maydoni yo'q
+    expect(staffReceived({ revenue: 500 })).toBe(500)
   })
 })

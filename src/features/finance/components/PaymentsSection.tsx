@@ -32,6 +32,7 @@ import {
 } from "../lib/paymentPurpose"
 import { EditedMark, PaymentEditHistoryDialog } from "./PaymentEditHistory"
 import { PaymentStatsPanel } from "./PaymentStatsPanel"
+import { StaffReportPanel } from "./StaffReportPanel"
 import { PaymentMethodEditDialog } from "./PaymentMethodEditDialog"
 import {
   AllChip,
@@ -454,6 +455,11 @@ export function PaymentsSection({
           setFilters={setFilters}
           filtering={filtering}
         />
+      </div>
+      {/* Xodimlar hisoboti: ish vaqti, qabul qilingan pul va chiqim — davr
+          bo'yicha (to'lov filtrlari unga ta'sir qilmaydi) */}
+      <div className="pb-2">
+        <StaffReportPanel dateFrom={dateFrom} dateTo={dateTo} />
       </div>
       {/* Sarlavha bo'lim menyusining yonida yoziladi — bu yerda qisqa
           izoh va qidiruv turadi */}
