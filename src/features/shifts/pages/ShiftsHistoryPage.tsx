@@ -30,6 +30,7 @@ import {
 } from "../api/shifts"
 import { usePermissions } from "@/lib/permissions"
 import { CashNowCard } from "../components/CashNowCard"
+import { StaffReportPanel } from "@/features/finance/components/StaffReportPanel"
 import { HandoversSection } from "../components/HandoversSection"
 import { NonCashMethods } from "../components/NonCashMethods"
 import { hasNonCashIncome, methodTotals } from "../lib/methodSummary"
@@ -832,6 +833,10 @@ export const ShiftsHistoryPage = () => {
           userId={employeeFilter !== "ALL" ? employeeFilter : null}
         />
       )}
+
+      {/* Xodimlar hisoboti: ish vaqti, qabul qilingan pul va chiqim —
+          Moliya → To'lovlar bilan bir xil, sahifadagi davr bo'yicha */}
+      {canEdit && <StaffReportPanel dateFrom={dateFrom} dateTo={dateTo} />}
 
       {/* Xodimlar kesimi — qatorni bosib bitta xodimga fokus qilinadi */}
       {(byEmployee.length > 1 || employeeFilter !== "ALL") && (
