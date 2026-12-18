@@ -10,6 +10,7 @@ import {
   percentText,
   purposeLabel,
   shareRows,
+  presenceSplit,
   staffReceived,
   tickStep,
   workedLabel,
@@ -129,5 +130,15 @@ describe("xodimlar hisoboti", () => {
     expect(staffReceived({ revenue: 1_030_000, other_income: 200_000 })).toBe(1_230_000)
     // Eski server: boshqa kirim maydoni yo'q
     expect(staffReceived({ revenue: 500 })).toBe(500)
+  })
+
+  it("ishlagan vaqt online / offline / hisobsiz qismlarga bo'linadi", () => {
+    expect(presenceSplit({ worked_minutes: 480, online_minutes: 360, offline_minutes: 120 })).toEqual({ online: 360, offline: 120, untracked: 0 })
+    // Faollik hisobi smena o'rtasida boshlangan: 2 soati hisobsiz
+    expect(presenceSplit({ worked_minutes: 480, online_minutes: 120, offline_minutes: 240 })).toEqual({ online: 120, offline: 240, untracked: 120 })
+    // Smena ochmagan xodim: davrdagi jami online
+    expect(presenceSplit({ worked_minutes: 0, online_minutes: 0, presence_minutes: 90 })).toEqual({ online: 90, offline: 0, untracked: 0 })
+    // Eski server
+    expect(presenceSplit({ worked_minutes: 480 })).toEqual({ online: 0, offline: 0, untracked: 480 })
   })
 })

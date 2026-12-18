@@ -104,14 +104,15 @@ describe("moliya eksporti", () => {
       user_id: "u1", name: "Dilnoza Rahimova", revenue: 1_030_000, income: 1_000_000, payment_count: 4, refunds: 0,
       shop: 30_000, shop_count: 1, expense: 120_000, expense_count: 2,
       worked_minutes: 990, session_count: 2, other_income: 200_000, other_income_count: 1,
+      online_minutes: 750, offline_minutes: 240,
     }
-    const sheet = staffSheet([row, { ...row, user_id: null, name: null, worked_minutes: undefined, session_count: undefined, other_income: undefined }])
+    const sheet = staffSheet([row, { ...row, user_id: null, name: null, worked_minutes: undefined, session_count: undefined, other_income: undefined, online_minutes: undefined, offline_minutes: undefined }])
     expect(sheet.rows[0]).toEqual({
-      name: "Dilnoza Rahimova", worked: "16 soat 30 daq", hours: 16.5, sessions: 2,
+      name: "Dilnoza Rahimova", worked: "16 soat 30 daq", hours: 16.5, sessions: 2, online: 12.5, offline: 4,
       payments: 1_000_000, shop: 30_000, other: 200_000, received: 1_230_000, expense: 120_000,
     })
     // Eski server (ish vaqti yo'q) va o'chirilgan xodim
-    expect(sheet.rows[1]).toMatchObject({ name: "Noma'lum", worked: "—", hours: 0, other: 0, received: 1_030_000 })
+    expect(sheet.rows[1]).toMatchObject({ name: "Noma'lum", worked: "—", hours: 0, online: 0, offline: 0, other: 0, received: 1_030_000 })
     expect(sheet.columns.every((c) => c.kind)).toBe(true)
     // Soat va smenalar soni qo'shilmaydi ("Jami" faqat pul ustunlarida)
     expect(sheet.columns.filter((c) => c.kind === "money").map((c) => c.key)).toEqual(["payments", "shop", "other", "received", "expense"])

@@ -6,7 +6,7 @@ import { penaltyKindLabel, type PenaltyJournalItem } from "@/features/reservatio
 import type { Expense, FinanceSummary, Invoice, PaymentRecord } from "@/types/api"
 import { tr } from "@/i18n"
 import type { StaffReportRow } from "../api/financeStats"
-import { invoiceStatusLabel, staffReceived, workedLabel } from "./financeStats"
+import { invoiceStatusLabel, presenceSplit, staffReceived, workedLabel } from "./financeStats"
 import { humanNote, purposeBadges, purposeTitle } from "./paymentPurpose"
 
 /* Moliya sahifasining Excel hisoboti — tanlangan davr uchun bitta fayl:
@@ -210,6 +210,8 @@ export function penaltiesSheet(penalties: readonly PenaltyJournalItem[]): XlsxSh
 }
 
 /** Xodimlar: ishlagan vaqti, qabul qilgan puli va chiqimi. */
+const hours = (minutes: number) => Math.round((minutes / 60) * 100) / 100
+
 export function staffSheet(staff: readonly StaffReportRow[]): XlsxSheet {
   return {
     name: tr("Xodimlar"),
@@ -219,6 +221,8 @@ export function staffSheet(staff: readonly StaffReportRow[]): XlsxSheet {
       // Soat o'nlik sonda (16.5) — ish haqi hisobi uchun; "Jami" chiqmaydi
       { key: "hours", label: tr("Soat"), kind: "number" },
       { key: "sessions", label: tr("Smenalar"), kind: "number" },
+      { key: "online", label: tr("Online (soat)"), kind: "number" },
+      { key: "offline", label: tr("Offline (soat)"), kind: "number" },
       { key: "payments", label: tr("Bron to'lovlari"), kind: "money" },
       { key: "shop", label: tr("Do'kon"), kind: "money" },
       { key: "other", label: tr("Boshqa kirim"), kind: "money" },
@@ -228,8 +232,10 @@ export function staffSheet(staff: readonly StaffReportRow[]): XlsxSheet {
     rows: staff.map((r) => ({
       name: r.name || tr("Noma'lum"),
       worked: workedLabel(r.worked_minutes),
-      hours: Math.round((Number(r.worked_minutes || 0) / 60) * 100) / 100,
+      hours: hours(Number(r.worked_minutes || 0)),
       sessions: Number(r.session_count || 0),
+      online: hours(presenceSplit(r).online),
+      offline: hours(presenceSplit(r).offline),
       payments: Number(r.income || 0),
       shop: Number(r.shop || 0),
       other: Number(r.other_income || 0),

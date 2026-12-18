@@ -368,5 +368,14 @@
   "Jami qabul qildi": "Всего принял",
   "{{count}} ta smena": "смен: {{count}}",
   "qaytarim −{{amount}}": "возврат −{{amount}}",
-  "Ish vaqti — xodim ochgan smenalarning tanlangan davrga tushgan qismi (ochiq smena hozirgacha sanaladi); smena ochmagan xodimda vaqt ko'rsatilmaydi. Pul — yozuvni kiritgan xodim bo'yicha, qaytarimlar ayirilgan.": "Рабочее время — часть открытых сотрудником смен, попавшая в выбранный период (открытая смена считается до текущего момента); у сотрудника без смен время не показывается. Деньги — по сотруднику, который внёс запись, возвраты вычтены."
+  "Ish vaqti — xodim ochgan smenalarning tanlangan davrga tushgan qismi (ochiq smena hozirgacha sanaladi); smena ochmagan xodimda vaqt ko'rsatilmaydi. Pul — yozuvni kiritgan xodim bo'yicha, qaytarimlar ayirilgan.": "Рабочее время — часть открытых сотрудником смен, попавшая в выбранный период (открытая смена считается до текущего момента); у сотрудника без смен время не показывается. Деньги — по сотруднику, который внёс запись, возвраты вычтены.",
+  "Online ulushi {{percent}}%": "Доля онлайн {{percent}}%",
+  "online {{time}}": "онлайн {{time}}",
+  "offline {{time}}": "офлайн {{time}}",
+  "hisobsiz {{time}}": "без учёта {{time}}",
+  "hozir online": "сейчас онлайн",
+  "oxirgi faollik: {{time}}": "последняя активность: {{time}}",
+  "Online — xodim dasturda so'nggi 5 daqiqa ichida harakat qilgan vaqt (veb-panelda sichqoncha yoki klaviatura, mobil ilovada ilova ochiq turgani); offline — smena ochiq, lekin dasturda harakat bo'lmagan vaqt. Faollik hisobi boshlanmasdan oldingi smena vaqti «hisobsiz» ko'rsatiladi.": "Онлайн — время, когда сотрудник что-то делал в программе в последние 5 минут (в веб-панели — мышь или клавиатура, в мобильном приложении — открытое приложение); офлайн — смена открыта, но действий в программе не было. Время смены до начала учёта активности показывается как «без учёта».",
+  "Online (soat)": "Онлайн (ч)",
+  "Offline (soat)": "Офлайн (ч)"
 }

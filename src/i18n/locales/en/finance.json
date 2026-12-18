@@ -350,5 +350,14 @@
   "Jami qabul qildi": "Total received",
   "{{count}} ta smena": "{{count}} shifts",
   "qaytarim −{{amount}}": "refunds −{{amount}}",
-  "Ish vaqti — xodim ochgan smenalarning tanlangan davrga tushgan qismi (ochiq smena hozirgacha sanaladi); smena ochmagan xodimda vaqt ko'rsatilmaydi. Pul — yozuvni kiritgan xodim bo'yicha, qaytarimlar ayirilgan.": "Time worked is the part of the employee's shifts that falls inside the selected period (an open shift counts up to now); employees who opened no shift show no time. Money is attributed to the employee who entered the record, refunds deducted."
+  "Ish vaqti — xodim ochgan smenalarning tanlangan davrga tushgan qismi (ochiq smena hozirgacha sanaladi); smena ochmagan xodimda vaqt ko'rsatilmaydi. Pul — yozuvni kiritgan xodim bo'yicha, qaytarimlar ayirilgan.": "Time worked is the part of the employee's shifts that falls inside the selected period (an open shift counts up to now); employees who opened no shift show no time. Money is attributed to the employee who entered the record, refunds deducted.",
+  "Online ulushi {{percent}}%": "Online share {{percent}}%",
+  "online {{time}}": "online {{time}}",
+  "offline {{time}}": "offline {{time}}",
+  "hisobsiz {{time}}": "untracked {{time}}",
+  "hozir online": "online now",
+  "oxirgi faollik: {{time}}": "last active: {{time}}",
+  "Online — xodim dasturda so'nggi 5 daqiqa ichida harakat qilgan vaqt (veb-panelda sichqoncha yoki klaviatura, mobil ilovada ilova ochiq turgani); offline — smena ochiq, lekin dasturda harakat bo'lmagan vaqt. Faollik hisobi boshlanmasdan oldingi smena vaqti «hisobsiz» ko'rsatiladi.": "Online is the time the employee was doing something in the app within the last 5 minutes (mouse or keyboard in the web panel, the app being open in the mobile app); offline is shift time with no activity in the app. Shift time before activity tracking started is shown as “untracked”.",
+  "Online (soat)": "Online (h)",
+  "Offline (soat)": "Offline (h)"
 }

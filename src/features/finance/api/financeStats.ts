@@ -171,11 +171,19 @@ export interface StaffReportRow {
   /** Boshqa kirimlar (Kirim-chiqim); eski serverda yo'q */
   other_income?: number
   other_income_count?: number
+  /** Smena vaqtining online / offline qismi (daqiqa). Faqat xodimning birinchi
+   *  faollik signalidan keyingi smena vaqti ajratiladi; eski serverda yo'q */
+  online_minutes?: number
+  offline_minutes?: number
+  /** Davrdagi jami online vaqti (smenasiz ham) */
+  presence_minutes?: number
+  last_seen_at?: string | null
+  online_now?: boolean
 }
 
 export interface StaffReport {
   items: StaffReportRow[]
-  total: Pick<StaffReportRow, "revenue" | "income" | "shop" | "refunds" | "expense" | "worked_minutes" | "other_income">
+  total: Pick<StaffReportRow, "revenue" | "income" | "shop" | "refunds" | "expense" | "worked_minutes" | "other_income" | "online_minutes" | "offline_minutes">
 }
 
 export const useStaffReport = (dateFrom?: string, dateTo?: string, enabled = true) => {

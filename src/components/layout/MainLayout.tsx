@@ -18,6 +18,7 @@ import {
   SHIFT_REDIRECT_ROUTE,
 } from "@/features/shifts/api/shifts";
 import { api } from "@/lib/api";
+import { startPresence } from "@/lib/presence";
 import { OFF_HOURS_ROUTE, isWorkHoursBlocked } from "@/lib/workHoursBlock";
 import { ContextPickerScreen } from "@/features/auth/pages/ContextPickerScreen";
 import { needsReloadForToken } from "@/lib/tokenClaims";
@@ -85,6 +86,12 @@ export const MainLayout = () => {
       cancelled = true;
     };
   }, [isAuthenticated, setUser]);
+
+  // Faollik signali — xodimlar hisobotidagi online/offline uchun (lib/presence.ts)
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    return startPresence(() => void api.post("/presence/ping").catch(() => {}));
+  }, [isAuthenticated]);
 
   // Boshqa tabda mehmonxona almashtirildi (sozlovchi / tizim ma'muri):
   // token barcha tablar uchun umumiy, shuning uchun bu tab eski mehmonxona

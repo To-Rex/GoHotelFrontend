@@ -205,6 +205,21 @@ export const workedLabel = (minutes?: number | null): string => {
   return m ? tr("{{h}} soat {{m}} daq", { h, m }) : tr("{{h}} soat", { h })
 }
 
+/** Ishlagan vaqtning online / offline bo'linishi (daqiqa). `untracked` —
+ *  faollik hisobi boshlanmasdan oldingi smena vaqti (na online, na offline).
+ *  Smena ochmagan xodimda online — davrdagi jami online vaqti. */
+export const presenceSplit = (row: {
+  worked_minutes?: number
+  online_minutes?: number
+  offline_minutes?: number
+  presence_minutes?: number
+}): { online: number; offline: number; untracked: number } => {
+  const worked = Number(row.worked_minutes || 0)
+  const online = Number((worked ? row.online_minutes : row.presence_minutes) || 0)
+  const offline = worked ? Number(row.offline_minutes || 0) : 0
+  return { online, offline, untracked: Math.max(0, worked - online - offline) }
+}
+
 /** Xodim qabul qilgan jami pul: bron to'lovlari + do'kon + boshqa kirim
  *  (qaytarimlar ayirilgan). */
 export const staffReceived = (row: { revenue?: number; other_income?: number }): number =>
