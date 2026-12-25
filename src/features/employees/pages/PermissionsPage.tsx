@@ -39,6 +39,7 @@ export const MODULE_LABELS: Record<string, string> = {
   file: tr("Fayllar"),
   expense: tr("Xarajatlar"),
   feedback: tr("Talab, taklif va shikoyatlar"),
+  hostess: tr("Hostes"),
 }
 
 // Menejer (EMPLOYEE, permission.assign ruxsati bilan) faqat shu shablon
@@ -54,6 +55,10 @@ export const UZ_PERMISSION_LABELS: Record<string, string> = {
   "feedback.view": tr("Murojaatlarni ko'rish"),
   "feedback.create": tr("Murojaat kiritish"),
   "feedback.manage": tr("Murojaatlarni boshqarish (javob, holat, o'chirish)"),
+  // Hostes — uchta alohida tasdiq (pul va bron tahririsiz)
+  "hostess.check_in": tr("Mijoz kirganini tasdiqlash"),
+  "hostess.check_out": tr("Mijoz chiqqanini tasdiqlash"),
+  "hostess.room_clean": tr("Xona tozalanganini tasdiqlash"),
   "reservation.create": tr("Bron yaratish"),
   "reservation.update": tr("Bronni tahrirlash"),
   "reservation.view": tr("Bronlarni ko'rish"),

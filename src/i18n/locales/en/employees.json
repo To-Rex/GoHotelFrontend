@@ -50,7 +50,6 @@
   "maxsus to'plam": "custom set",
   "rolsiz": "no role",
   "Yangi rol tanlansa, xodim ruxsatlari shu rol shabloni bilan TO'LIQ almashtiriladi.": "If a new role is selected, the employee's permissions are FULLY replaced with that role's template.",
-  " Menejer faqat Farrosh, Texnik xizmat va Qabulxona xodimi rollarini biriktira oladi.": " A manager can only assign the Housekeeper, Technician and Receptionist roles.",
   "Audit": "Audit",
   "Murojaatlarni ko'rish": "View feedback",
   "Murojaat kiritish": "Add feedback",
@@ -167,5 +166,9 @@
   "Ish vaqtidan tashqari ham ishlay oladi": "May also work outside working hours",
   "Ish vaqti nazorati yoqilgan bo'lsa ham bu xodim istalgan vaqtda tizimda ishlay oladi.": "Even when working hours control is on, this employee can use the system at any time.",
   "Ish vaqtidan tashqari ham": "Off-hours allowed",
-  "Hozir nazorat o'chirilgan (uni sozlovchi yoqadi) — belgi u yoqilgandagina ahamiyatga ega.": "The control is currently off (the configurator turns it on) — the flag only matters when it is on."
+  "Hozir nazorat o'chirilgan (uni sozlovchi yoqadi) — belgi u yoqilgandagina ahamiyatga ega.": "The control is currently off (the configurator turns it on) — the flag only matters when it is on.",
+  " Menejer faqat Farrosh, Texnik xizmat, Qabulxona xodimi va Hostes rollarini biriktira oladi.": " A manager can only assign the Housekeeper, Technician, Receptionist and Hostess roles.",
+  "Mijoz kirganini tasdiqlash": "Confirm guest arrival",
+  "Mijoz chiqqanini tasdiqlash": "Confirm guest departure",
+  "Xona tozalanganini tasdiqlash": "Confirm room cleaning"
 }

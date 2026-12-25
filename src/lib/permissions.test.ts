@@ -139,3 +139,25 @@ describe("sozlovchi (CONFIGURATOR)", () => {
     expect(canSwitchBranchType(undefined)).toBe(false)
   })
 })
+
+describe("Hostes sahifasi", () => {
+  const HOSTESS = ["hostess.check_in", "hostess.check_out", "hostess.room_clean"]
+  const HOUSEKEEPER = ["room.view", "room.status.update", "housekeeping.task.update"]
+  const CLOSED = ["/", "/booking", "/rooms", "/guests", "/finance", "/cashbook", "/shop",
+    "/my-reports", "/cash-reports", "/housekeeping", "/employees", "/permissions", "/shifts",
+    "/warehouse", "/feedback", "/services", "/room-types", "/devices", "/settings"]
+
+  it("uchta ruxsatdan bittasi bo'lsa ochiladi", () => {
+    for (const code of HOSTESS) expect(employeeCanSee("/hostess", [code])).toBe(true)
+  })
+
+  it("qabulxona va farrosh ruxsatlari bilan ochilmaydi", () => {
+    expect(employeeCanSee("/hostess", RECEPTION)).toBe(false)
+    expect(employeeCanSee("/hostess", HOUSEKEEPER)).toBe(false)
+    expect(employeeCanSee("/hostess", MANAGER_CODES)).toBe(false)
+  })
+
+  it("hostesga pul, bron va boshqaruv sahifalari yopiq", () => {
+    for (const path of CLOSED) expect([path, employeeCanSee(path, HOSTESS)]).toEqual([path, false])
+  })
+})

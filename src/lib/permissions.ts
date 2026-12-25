@@ -100,6 +100,10 @@ export const ROUTE_PERMISSIONS: Record<string, string[]> = {
     "reservation.view",
     "shift.force_close",
   ],
+  // Hostes — mijoz kirdi / chiqdi / xona tozalandi. Uchta alohida ruxsat,
+  // bittasi bo'lsa sahifa ochiladi (ustunlarni server hal qiladi).
+  // Ro'yxat backend hostess_service.HOSTESS_CODES bilan bir xil.
+  "/hostess": ["hostess.check_in", "hostess.check_out", "hostess.room_clean"],
 };
 
 // Faqat ADMIN/SUPER_ADMIN (va mehmonxona tanlagan sozlovchi) uchun ochiq marshrutlar.
@@ -168,6 +172,7 @@ export function usePermissions() {
     const order = [
       "/",
       "/booking",
+      "/hostess",
       "/guests",
       "/rooms",
       "/finance",

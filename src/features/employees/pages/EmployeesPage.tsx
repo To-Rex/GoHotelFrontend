@@ -126,9 +126,9 @@ export const EmployeesPage = () => {
   const deleteMutation = useDeleteEmployee()
   const setPermsMutation = useSetUserPermissions()
 
-  // Rol shablonlari: menejer (admin emas) faqat "Farrosh", "Texnik xizmat" va
-  // "Qabulxona xodimi" rollarini bera oladi — backend ham xuddi shuni tekshiradi;
-  // ADMIN/SUPER_ADMIN istalgan rolni tanlashi mumkin.
+  // Rol shablonlari: menejer (admin emas) faqat "Farrosh", "Texnik xizmat",
+  // "Qabulxona xodimi" va "Hostes" rollarini bera oladi — backend ham xuddi
+  // shuni tekshiradi; ADMIN/SUPER_ADMIN istalgan rolni tanlashi mumkin.
   const roleOptions = useMemo(
     () =>
       PERMISSION_TEMPLATES.filter(
@@ -136,7 +136,8 @@ export const EmployeesPage = () => {
           isAdmin ||
           t.id === "housekeeper" ||
           t.id === "maintenance" ||
-          t.id === "receptionist"
+          t.id === "receptionist" ||
+          t.id === "hostess"
       ),
     [isAdmin]
   )
@@ -1084,7 +1085,7 @@ export const EmployeesPage = () => {
               )}
             </FormSection>
             {/* Rol — yaratishda biriktiriladi, tahrirlashda almashtiriladi.
-                Menejer Farrosh, Texnik xizmat va Qabulxona xodimini tanlay oladi,
+                Menejer Farrosh, Texnik xizmat, Qabulxona xodimi va Hostesni tanlay oladi,
                 admin barcha rollarni (backend ham xuddi shuni tekshiradi) */}
             {!editing ? (
               <FormSection icon={ShieldCheck} title={tr("Rol{{v}}", { v: !isAdmin ? " *" : "" })}>
@@ -1127,7 +1128,7 @@ export const EmployeesPage = () => {
                   <p className="text-xs text-gray-400">
                     {tr("Yangi rol tanlansa, xodim ruxsatlari shu rol shabloni bilan TO'LIQ almashtiriladi.")}
                     {!isAdmin &&
-                      tr(" Menejer faqat Farrosh, Texnik xizmat va Qabulxona xodimi rollarini biriktira oladi.")}
+                      tr(" Menejer faqat Farrosh, Texnik xizmat, Qabulxona xodimi va Hostes rollarini biriktira oladi.")}
                   </p>
                 </FormSection>
               )

@@ -2,6 +2,7 @@ import {
   BellRing,
   Briefcase,
   Calculator,
+  ClipboardCheck,
   ClipboardList,
   Eye,
   ShieldCheck,
@@ -78,6 +79,17 @@ export const PERMISSION_TEMPLATES: PermissionTemplate[] = [
       // Mehmon murojaatlari kitobi — qabulxona yozadi va javob beradi
       "feedback.*",
     ],
+  },
+  {
+    // Hostes pul bilan ishlamaydi va bronni o'zgartirmaydi — faqat uchta
+    // tasdiq. Alohida `hostess.*` kodlari: qabulxona yoki farrosh kodlari
+    // berilsa, unga boshqa sahifalar ham ochilib ketardi
+    id: "hostess",
+    name: tr("Hostes"),
+    description: tr("Mijoz kirgani, chiqqani va xona tozalanganini tasdiqlash"),
+    icon: ClipboardCheck,
+    accent: "bg-rose-50 text-rose-600",
+    codes: ["hostess.*"],
   },
   {
     id: "manager",

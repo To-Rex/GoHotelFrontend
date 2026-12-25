@@ -31,6 +31,7 @@ import { LandingPage } from "./features/landing/pages/LandingPage";
 import { WarehousePage } from "./features/shop/pages/WarehousePage";
 import { MessagesPage } from "./features/messages/pages/MessagesPage";
 import { FeedbackPage } from "./features/feedback/pages/FeedbackPage";
+import { HostessPage } from "./features/hostess/pages/HostessPage";
 import { AppsPage as AppStoreDownloadsPage } from "./features/apps/pages/AppsPage";
 import AssistantPage from "./features/assistant/pages/AssistantPage";
 import AiUsagePage from "./features/assistant/pages/AiUsagePage";
@@ -105,6 +106,7 @@ function App() {
           <Route path="messages" element={<MessagesPage />} />
           {/* Talab, taklif va shikoyatlar — mehmon murojaatlari kitobi */}
           <Route path="feedback" element={<FeedbackPage />} />
+          <Route path="hostess" element={<HostessPage />} />
           <Route path="assistant" element={<AssistantPage />} />
           <Route path="ai-usage" element={<AiUsagePage />} />
           {/* Boshqaruv bo'limlari (admin/menejer) */}

@@ -9,7 +9,7 @@ import {
   allowedRoutesFor,
 } from "@/features/shifts/api/shifts"
 import { useNavOrder } from "@/features/settings/api/navOrder"
-import { firstSidebarRoute } from "./navLinks"
+import { firstSidebarRoute, hostessLanding } from "./navLinks"
 import { pendingAuthorize } from "@/features/mcp/lib/authorize"
 import { tr } from "@/i18n"
 
@@ -27,7 +27,7 @@ export const LANDING_GATE_ROUTE = "/start"
    (o'sha sahifaga ruxsati bor-ku). */
 export const LandingRedirect = () => {
   const user = useAuthStore((s) => s.user)
-  const { canRoute, firstAllowedRoute } = usePermissions()
+  const { canRoute, firstAllowedRoute, isAdmin } = usePermissions()
   const { data: shiftState, isLoading: shiftLoading } = useShiftState(
     !!user && isCashStaff(user)
   )
@@ -52,7 +52,11 @@ export const LandingRedirect = () => {
   const visible = (href: string) =>
     canRoute(href) && (!restriction || openRoutes.includes(href))
 
-  const target = firstSidebarRoute(visible, navOrder?.order, firstAllowedRoute())
+  const target = hostessLanding(
+    firstSidebarRoute(visible, navOrder?.order, firstAllowedRoute()),
+    !isAdmin && visible("/hostess"),
+    navOrder?.order
+  )
 
   // Hech bir sahifa ochiq bo'lmasa yo'naltirmaymiz: yo'naltirilgan manzil ham
   // yopiq bo'lsa, u yerdan yana shu darvozaga qaytarilib aylanib qolardi

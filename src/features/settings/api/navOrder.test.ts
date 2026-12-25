@@ -4,6 +4,7 @@ import {
   MAIN_NAV_LINKS,
   MANAGEMENT_NAV_LINKS,
   firstSidebarRoute,
+  hostessLanding,
 } from "@/components/layout/navLinks"
 
 const hrefs = (list: Array<{ href: string }>) => list.map((l) => l.href)
@@ -102,5 +103,30 @@ describe("firstSidebarRoute", () => {
     // Cheklov filtri ham shu `visible` orqali keladi — kassa sahifasi
     const visible = only("/cash-reports", "/my-reports")
     expect(firstSidebarRoute(visible, undefined, "/")).toBe("/cash-reports")
+  })
+})
+
+describe("hostessLanding", () => {
+  // Hostesga ochiq sahifalar: o'zi va hammaga ochiq ikkitasi
+  const visible = (href: string) => ["/hostess", "/expenses", "/messages"].includes(href)
+
+  it("standart tartibda hostes o'z sahifasiga tushadi", () => {
+    expect(firstSidebarRoute(visible, undefined, "/")).toBe("/hostess")
+  })
+
+  it("eski saqlangan tartib yangi sahifani bilmasa ham o'z sahifasida turadi", () => {
+    const order = ["/", "/booking", "/expenses", "/messages"]
+    const first = firstSidebarRoute(visible, order, "/")
+    expect(first).toBe("/expenses")
+    expect(hostessLanding(first, true, order)).toBe("/hostess")
+  })
+
+  it("administrator tanlovi va boshqa rollar o'zgarmaydi", () => {
+    // Tartibga Hostes sahifasi qo'yilgan — o'sha tartib amal qiladi
+    expect(hostessLanding("/expenses", true, ["/expenses", "/hostess"])).toBe("/expenses")
+    // Qabulxona + hostes: birinchi sahifa ruxsat talab qiladi — o'zi qoladi
+    expect(hostessLanding("/booking", true, ["/booking"])).toBe("/booking")
+    // Administrator yoki hostes ruxsati yo'q xodim
+    expect(hostessLanding("/expenses", false, ["/expenses"])).toBe("/expenses")
   })
 })

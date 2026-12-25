@@ -13,6 +13,7 @@ import {
   BedDouble,
   Sparkles,
   ConciergeBell,
+  ClipboardCheck,
   ClipboardList,
   UserCog,
   ShieldCheck,
@@ -27,6 +28,7 @@ import {
   type LucideIcon,
 } from "lucide-react"
 import { applyNavOrder } from "@/features/settings/api/navOrder"
+import { ROUTE_PERMISSIONS } from "@/lib/permissions"
 import { tr, trc } from "@/i18n"
 
 /* Yon menyu sahifalari — YAGONA ro'yxat.
@@ -43,6 +45,8 @@ export interface NavLink {
   badge?: number
 }
 
+const HOSTESS_ROUTE = "/hostess"
+
 /** Asosiy ish sahifalari */
 export const MAIN_NAV_LINKS: NavLink[] = [
   { name: tr("Boshqaruv"), href: "/", icon: LayoutDashboard },
@@ -53,6 +57,9 @@ export const MAIN_NAV_LINKS: NavLink[] = [
   { name: tr("Xonalar"), href: "/rooms", icon: DoorOpen },
   { name: tr("Qavatlar"), href: "/floors", icon: Layers },
   { name: tr("Mehmonlar"), href: "/guests", icon: Users },
+  // Hostes: kirish/chiqish/tozalashni tasdiqlash. Hammaga ochiq sahifalardan
+  // (Xarajatlar, Xabarlar) OLDIN turadi — hostes kirganda shu yerga tushadi
+  { name: tr("Hostes"), href: HOSTESS_ROUTE, icon: ClipboardCheck },
   { name: tr("Moliya"), href: "/finance", icon: Wallet },
   { name: tr("Xarajatlar"), href: "/expenses", icon: TrendingDown },
   { name: tr("Do'kon"), href: "/shop", icon: Store },
@@ -109,3 +116,25 @@ export const firstSidebarRoute = (
 
   return firstOf(MAIN_NAV_LINKS) ?? firstOf(MANAGEMENT_NAV_LINKS) ?? fallback
 }
+
+/**
+ * Hostes kirganda O'Z sahifasida turadi.
+ *
+ * Mehmonxonada saqlangan menyu tartibi bo'lsa, u yangi sahifani bilmaydi va
+ * uni guruh oxiriga qo'yadi — hostes "Xarajatlar"ga (hammaga ochiq sahifa)
+ * tushib qolardi. Shuning uchun birinchi sahifa hammaga ochiq bo'lsa,
+ * o'rniga Hostes sahifasi olinadi. Administrator tartibga Hostes sahifasini
+ * o'zi qo'ygan bo'lsa — uning tanlovi o'zgarmaydi.
+ *
+ * `canHostess` — administrator EMAS va Hostes sahifasi unga ochiq.
+ */
+export const hostessLanding = (
+  first: string,
+  canHostess: boolean,
+  order: string[] | undefined
+): string =>
+  canHostess &&
+  !order?.includes(HOSTESS_ROUTE) &&
+  (ROUTE_PERMISSIONS[first] ?? []).length === 0
+    ? HOSTESS_ROUTE
+    : first
