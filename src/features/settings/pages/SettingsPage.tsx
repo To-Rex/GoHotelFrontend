@@ -53,6 +53,7 @@ import { DebtReminderCard } from "../components/DebtReminderCard"
 import { PaymentEditSettingsCard } from "../components/PaymentEditSettingsCard"
 import { SmsKeysCard } from "../components/SmsKeysCard"
 import { AiSettingsCard } from "@/features/assistant/components/AiSettingsCard"
+import { McpSettingsCard } from "@/features/mcp/components/McpCards"
 import { FiscalSettingsCard } from "@/features/fiscal/components/FiscalSettingsCard"
 import { EmehmonSettingsCard } from "@/features/emehmon/components/EmehmonSettingsCard"
 import {
@@ -260,7 +261,7 @@ const SETTING_GROUPS = [
     desc: tr("Provayder (ChatGPT, Claude, DeepSeek, Deploy.com...), API kalit, limitlar va yordamchidan kim foydalanishi"),
     icon: Bot,
     iconClass: "bg-primary-50 text-primary-600",
-    cards: ["ai-assistant"],
+    cards: ["ai-assistant", "mcp"],
   },
   {
     key: "danger",
@@ -1955,7 +1956,12 @@ export const SettingsPage = () => {
 
           {group === "fiscal" && <FiscalSettingsCard />}
           {group === "emehmon" && <EmehmonSettingsCard />}
-          {group === "ai" && <AiSettingsCard />}
+          {group === "ai" && (
+            <>
+              <AiSettingsCard />
+              <McpSettingsCard />
+            </>
+          )}
 
           {group === "danger" && (
             <>

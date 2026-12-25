@@ -10,6 +10,14 @@ export default defineConfig(({ mode }) => {
 
   const port = parseInt(env.VITE_PORT || '5173', 10)
   const isDev = mode === 'development'
+  const apiTarget = env.VITE_API_BASE || 'https://gohotel-gohotel-backend-lhyen5-ecceab-13-140-185-49.sslip.io'
+  // MCP (Claude, ChatGPT ulanishi): tashqi AI ilova OAuth manzillarini
+  // saytning ILDIZIDAN qidiradi (/.well-known/oauth-...). Ularni backend
+  // beradi, shuning uchun sayt shu yo'llarni backendga uzatadi — ishlab
+  // chiqarishda ham (sayt `vite preview` orqali xizmat qiladi).
+  const wellKnownProxy = {
+    '/.well-known/oauth-': { target: apiTarget, changeOrigin: true },
+  }
 
   return {
     plugins: [
@@ -41,7 +49,7 @@ export default defineConfig(({ mode }) => {
         workbox: {
           // API so'rovlari hech qachon kesh/fallback ga tushmasligi kerak —
           // ular doim to'g'ridan-to'g'ri serverga boradi.
-          navigateFallbackDenylist: [/^\/api/],
+          navigateFallbackDenylist: [/^\/api/, /^\/\.well-known\//],
           // gz — OCR til fayli (eng.traineddata.gz): skaner offline'da ham ishlashi uchun
           globPatterns: ['**/*.{js,css,html,svg,png,ico,woff2,gz}'],
           // OpenCV document-edge/perspective modulini ham offline saqlash uchun.
@@ -59,15 +67,17 @@ export default defineConfig(({ mode }) => {
       port,
       proxy: isDev ? {
         '/api': {
-          target: env.VITE_API_BASE || 'https://gohotel-gohotel-backend-lhyen5-ecceab-13-140-185-49.sslip.io',
+          target: apiTarget,
           changeOrigin: true,
         },
+        ...wellKnownProxy,
       } : undefined,
     },
     preview: {
       port: parseInt(env.VITE_PORT || '5173', 10),
       host: true,
       allowedHosts: true,
+      proxy: wellKnownProxy,
     },
   }
 })

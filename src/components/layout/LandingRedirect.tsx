@@ -10,6 +10,7 @@ import {
 } from "@/features/shifts/api/shifts"
 import { useNavOrder } from "@/features/settings/api/navOrder"
 import { firstSidebarRoute } from "./navLinks"
+import { pendingAuthorize } from "@/features/mcp/lib/authorize"
 import { tr } from "@/i18n"
 
 /** Kirish darvozasi manzili — App.tsx dagi marshrut bilan bir xil */
@@ -31,6 +32,11 @@ export const LandingRedirect = () => {
     !!user && isCashStaff(user)
   )
   const { data: navOrder, isLoading: navLoading } = useNavOrder()
+
+  // Kirishdan oldin AI ilova ulanishi boshlangan bo'lsa — o'sha rozilik
+  // sahifasiga qaytadi (yozuvni sahifaning o'zi o'chiradi)
+  const authorize = pendingAuthorize()
+  if (authorize) return <Navigate to={authorize} replace />
 
   if (navLoading || shiftLoading) {
     return (

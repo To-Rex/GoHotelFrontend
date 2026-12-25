@@ -21,6 +21,7 @@ import {
 } from "@/features/employees/pages/PermissionsPage"
 import { cn } from "@/lib/utils"
 import { tr } from "@/i18n"
+import { McpProfileCard } from "@/features/mcp/components/McpCards"
 
 const ROLE_LABELS: Record<string, string> = {
   SUPER_ADMIN: tr("Super administrator"),
@@ -265,6 +266,8 @@ export const ProfilePage = () => {
           )}
         </div>
       </div>
+
+      <McpProfileCard />
     </div>
   )
 }

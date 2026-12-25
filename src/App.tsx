@@ -34,6 +34,8 @@ import { FeedbackPage } from "./features/feedback/pages/FeedbackPage";
 import { AppsPage as AppStoreDownloadsPage } from "./features/apps/pages/AppsPage";
 import AssistantPage from "./features/assistant/pages/AssistantPage";
 import AiUsagePage from "./features/assistant/pages/AiUsagePage";
+import { OAuthAuthorizePage } from "./features/mcp/pages/OAuthAuthorizePage";
+import { AUTHORIZE_ROUTE } from "./features/mcp/lib/authorize";
 import { useAuthStore } from "./store/auth";
 
 // Ildiz darvozasi: tizimga kirganlar avvalgidek boshqaruv panelini ko'radi,
@@ -68,6 +70,8 @@ function App() {
             shunday himoyalangan yo'llardan tashqarida: MainLayout bu
             yerga yo'naltiradi, aylanma yo'naltirish bo'lmasligi uchun */}
         <Route path="/off-hours" element={<OffHoursPage />} />
+        {/* AI ilova (Claude, ChatGPT) ulanishiga rozilik — menyusiz alohida sahifa */}
+        <Route path={AUTHORIZE_ROUTE} element={<OAuthAuthorizePage />} />
 
         {/* Boshqaruv paneli — alohida tizim (src/superadmin). O'z kirishi
             va o'z tokeni bor, mehmonxona sessiyasiga bog'liq emas. */}
