@@ -170,5 +170,17 @@
   " Menejer faqat Farrosh, Texnik xizmat, Qabulxona xodimi va Hostes rollarini biriktira oladi.": " A manager can only assign the Housekeeper, Technician, Receptionist and Hostess roles.",
   "Mijoz kirganini tasdiqlash": "Confirm guest arrival",
   "Mijoz chiqqanini tasdiqlash": "Confirm guest departure",
-  "Xona tozalanganini tasdiqlash": "Confirm room cleaning"
+  "Xona tozalanganini tasdiqlash": "Confirm room cleaning",
+  "Administratorni barcha filialga yoki faqat tanlangan filiallarga mas'ul qilish mumkin. Cheklangan administrator boshqa filiallarni ko'rmaydi.": "An administrator can be responsible for all branches or only for selected ones. A limited administrator does not see other branches.",
+  "Administrator qo'shish": "Add administrator",
+  "Administrator yo'q": "No administrators",
+  "Administratorni tahrirlash": "Edit administrator",
+  "Yangi administrator": "New administrator",
+  "Login *": "Login *",
+  "Faol (tizimga kira oladi)": "Active (can sign in)",
+  "Kamida bitta filial tanlang": "Select at least one branch",
+  "Ismni kiriting": "Enter the first name",
+  "Filial biriktirilmagan": "No branch assigned",
+  "Administratorlar": "Administrators",
+  "administrator qo'shish va filiallarga mas'ul qilish": "add an administrator and assign branches"
 }

@@ -37,6 +37,7 @@ import {
   useResetStaffPassword,
   useSaveBranch,
   useSaveHotel,
+  useSetAdminBranches,
   useSetStaffStatus,
   type HotelStaff,
   type PanelBranch,
@@ -57,6 +58,11 @@ import {
   PanelTabs,
 } from "../components/ui"
 import { tr } from "@/i18n"
+import {
+  branchChoiceError,
+  branchSummary,
+  toggleBranch,
+} from "@/features/employees/lib/adminForm"
 
 const STAFF_STATUS: Record<string, string> = {
   ACTIVE: tr("Faol"),
@@ -598,6 +604,33 @@ function StaffTab({ hotelId }: { hotelId: string }) {
   const resetPassword = useResetStaffPassword()
   const createStaff = useCreateStaff()
   const moveBranch = useMoveStaffBranch()
+  const setAdminBranches = useSetAdminBranches()
+  // Administratorning mas'ul filiallari (dialog): kim va hozirgi tanlov
+  const [scope, setScope] = useState<{
+    person: HotelStaff
+    all: boolean
+    ids: string[]
+  } | null>(null)
+
+  const submitScope = async (event: React.FormEvent) => {
+    event.preventDefault()
+    if (!scope) return
+    const problem = branchChoiceError(scope.all, scope.ids)
+    if (problem) return setError(problem)
+    setError(null)
+    try {
+      await setAdminBranches.mutateAsync({
+        id: scope.person.id,
+        allBranches: scope.all,
+        branchIds: scope.ids,
+      })
+      setNotice(tr("{{username}} uchun mas'ul filiallar saqlandi", { username: scope.person.username }))
+      setScope(null)
+      window.setTimeout(() => setNotice(null), 4000)
+    } catch (e) {
+      setError(panelError(e))
+    }
+  }
 
   // Filiallar ajratilgan: xodim qaysi filialda ishlashi shu yerdan o'zgaradi
   const move = async (person: HotelStaff, branchId: string) => {
@@ -621,6 +654,8 @@ function StaffTab({ hotelId }: { hotelId: string }) {
     first_name: string
     last_name: string
     user_type: string
+    // Administrator uchun: bo'sh — barcha filial
+    branch_ids: string[]
   } | null>(null)
 
   const submitNew = async (event: React.FormEvent) => {
@@ -628,7 +663,11 @@ function StaffTab({ hotelId }: { hotelId: string }) {
     if (!draft) return
     setError(null)
     try {
-      await createStaff.mutateAsync({ hotelId, ...draft })
+      await createStaff.mutateAsync({
+        hotelId,
+        ...draft,
+        branch_ids: draft.user_type === "ADMIN" ? draft.branch_ids : [],
+      })
       setNotice(tr("{{username}} qo'shildi", { username: draft.username }))
       setDraft(null)
       window.setTimeout(() => setNotice(null), 4000)
@@ -673,6 +712,7 @@ function StaffTab({ hotelId }: { hotelId: string }) {
               first_name: "",
               last_name: "",
               user_type: "RECEPTIONIST",
+              branch_ids: [],
             })
           }
         >
@@ -729,6 +769,33 @@ function StaffTab({ hotelId }: { hotelId: string }) {
                       </select>
                     ) : (
                       <span className="text-xs text-slate-400">{person.branch_name || "—"}</span>
+                    )}
+                    {/* Administrator: qaysi filiallarga mas'ul */}
+                    {person.user_type === "ADMIN" && branches.length > 1 && (
+                      <button
+                        type="button"
+                        className={cn(
+                          "mt-1 block max-w-[200px] truncate text-left text-[11px] underline decoration-dotted underline-offset-2",
+                          person.all_branches === false ? "text-amber-300" : "text-slate-500"
+                        )}
+                        title={tr("Mas'ul filiallarni o'zgartirish")}
+                        onClick={() => {
+                          setError(null)
+                          setScope({
+                            person,
+                            all: person.all_branches !== false,
+                            ids: person.branch_ids || [],
+                          })
+                        }}
+                      >
+                        {branchSummary(
+                          {
+                            all_branches: person.all_branches !== false,
+                            branch_ids: person.branch_ids || [],
+                          },
+                          branches
+                        )}
+                      </button>
                     )}
                   </td>
                   <td className="px-3 py-2">
@@ -826,6 +893,29 @@ function StaffTab({ hotelId }: { hotelId: string }) {
               </option>
             ))}
           </PanelSelect>
+          {draft?.user_type === "ADMIN" && branches.length > 1 && (
+            <div>
+              <p className="mb-1.5 text-xs text-slate-400">{tr("Mas'ul filiallar")}</p>
+              <div className="grid grid-cols-2 gap-1.5">
+                {branches.map((b) => (
+                  <label key={b.id} className="flex items-center gap-2 text-xs text-slate-300">
+                    <input
+                      type="checkbox"
+                      className="accent-emerald-500"
+                      checked={draft.branch_ids.includes(b.id)}
+                      onChange={() =>
+                        setDraft((d) => d && { ...d, branch_ids: toggleBranch(d.branch_ids, b.id) })
+                      }
+                    />
+                    <span className="truncate">{b.name}</span>
+                  </label>
+                ))}
+              </div>
+              <p className="mt-1.5 text-[11px] text-slate-500">
+                {tr("Hech biri belgilanmasa — administrator barcha filialga mas'ul bo'ladi.")}
+              </p>
+            </div>
+          )}
           <p className="text-[11px] text-slate-500">
             {tr("Xodim asosiy filialga biriktiriladi va shu login bilan tizimga kiradi.")}
           </p>
@@ -843,6 +933,72 @@ function StaffTab({ hotelId }: { hotelId: string }) {
                 <Loader2 className="h-4 w-4 animate-spin" />
               )}
               {tr("Qo'shish")}
+            </PanelButton>
+          </div>
+        </form>
+      </PanelDialog>
+
+      <PanelDialog
+        open={!!scope}
+        title={tr("{{v}} — mas'ul filiallar", { v: scope?.person.username || "" })}
+        onClose={() => setScope(null)}
+      >
+        <form onSubmit={submitScope} className="space-y-3">
+          <label className="flex items-start gap-2 text-sm text-slate-200">
+            <input
+              type="radio"
+              name="panel-admin-scope"
+              className="mt-1 accent-emerald-500"
+              checked={!!scope?.all}
+              onChange={() => setScope((s) => s && { ...s, all: true })}
+            />
+            <span>
+              {tr("Barcha filiallar")}
+              <span className="block text-[11px] text-slate-500">
+                {tr("Keyin ochiladigan filiallar ham kiradi")}
+              </span>
+            </span>
+          </label>
+          <label className="flex items-start gap-2 text-sm text-slate-200">
+            <input
+              type="radio"
+              name="panel-admin-scope"
+              className="mt-1 accent-emerald-500"
+              checked={!!scope && !scope.all}
+              onChange={() => setScope((s) => s && { ...s, all: false })}
+            />
+            <span>
+              {tr("Faqat tanlangan filiallar")}
+              <span className="block text-[11px] text-slate-500">
+                {tr("Boshqa filiallarning ma'lumoti va xabarnomalari unga ko'rinmaydi")}
+              </span>
+            </span>
+          </label>
+          {scope && !scope.all && (
+            <div className="grid max-h-48 grid-cols-2 gap-1.5 overflow-y-auto pl-6">
+              {branches.map((b) => (
+                <label key={b.id} className="flex items-center gap-2 text-xs text-slate-300">
+                  <input
+                    type="checkbox"
+                    className="accent-emerald-500"
+                    checked={scope.ids.includes(b.id)}
+                    onChange={() =>
+                      setScope((s) => s && { ...s, ids: toggleBranch(s.ids, b.id) })
+                    }
+                  />
+                  <span className="truncate">{b.name}</span>
+                </label>
+              ))}
+            </div>
+          )}
+          {error && <PanelNotice>{error}</PanelNotice>}
+          <div className="flex justify-end gap-2">
+            <PanelButton type="button" variant="ghost" onClick={() => setScope(null)}>
+              {tr("Bekor qilish")}
+            </PanelButton>
+            <PanelButton type="submit" disabled={setAdminBranches.isPending}>
+              {setAdminBranches.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
+              {tr("Saqlash")}
             </PanelButton>
           </div>
         </form>

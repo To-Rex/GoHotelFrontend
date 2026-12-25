@@ -405,5 +405,9 @@
   "Shu holat bo'yicha filtrlash": "Фильтровать по этому статусу",
   "Yetib kelmagan": "Не дошёл",
   "Brauzer serverdan javob olmagan so'rovlar — internet uzilgan yoki ulanish kesilgan": "Запросы, на которые браузер не получил ответа сервера — пропал интернет или оборвалось соединение",
-  "Mijoz xabari": "Сообщение клиента"
+  "Mijoz xabari": "Сообщение клиента",
+  "{{username}} uchun mas'ul filiallar saqlandi": "Ответственные филиалы для {{username}} сохранены",
+  "Mas'ul filiallarni o'zgartirish": "Изменить ответственные филиалы",
+  "Hech biri belgilanmasa — administrator barcha filialga mas'ul bo'ladi.": "Если ничего не отмечено — администратор отвечает за все филиалы.",
+  "{{v}} — mas'ul filiallar": "{{v}} — ответственные филиалы"
 }

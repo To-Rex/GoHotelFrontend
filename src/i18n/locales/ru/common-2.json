@@ -252,5 +252,10 @@
   "Kirim-chiqim": "Приход-расход",
   "Kirim toifalari": "Категории приходов",
   "Hostes": "Хостес",
-  "Mijoz kirgani, chiqqani va xona tozalanganini tasdiqlash": "Подтверждение заезда, выезда гостя и уборки номера"
+  "Mijoz kirgani, chiqqani va xona tozalanganini tasdiqlash": "Подтверждение заезда, выезда гостя и уборки номера",
+  "Mas'ul filiallar": "Ответственные филиалы",
+  "Barcha filiallar": "Все филиалы",
+  "Keyin ochiladigan filiallar ham kiradi": "Включая филиалы, которые откроются позже",
+  "Faqat tanlangan filiallar": "Только выбранные филиалы",
+  "Boshqa filiallarning ma'lumoti va xabarnomalari unga ko'rinmaydi": "Данные и уведомления других филиалов ему не видны"
 }

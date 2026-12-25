@@ -181,5 +181,17 @@
   " Menejer faqat Farrosh, Texnik xizmat, Qabulxona xodimi va Hostes rollarini biriktira oladi.": " Менеджер может назначать только роли «Горничная», «Техническая служба», «Сотрудник ресепшн» и «Хостес».",
   "Mijoz kirganini tasdiqlash": "Подтверждать заезд гостя",
   "Mijoz chiqqanini tasdiqlash": "Подтверждать выезд гостя",
-  "Xona tozalanganini tasdiqlash": "Подтверждать уборку номера"
+  "Xona tozalanganini tasdiqlash": "Подтверждать уборку номера",
+  "Administratorni barcha filialga yoki faqat tanlangan filiallarga mas'ul qilish mumkin. Cheklangan administrator boshqa filiallarni ko'rmaydi.": "Администратора можно сделать ответственным за все филиалы или только за выбранные. Ограниченный администратор не видит другие филиалы.",
+  "Administrator qo'shish": "Добавить администратора",
+  "Administrator yo'q": "Администраторов нет",
+  "Administratorni tahrirlash": "Редактировать администратора",
+  "Yangi administrator": "Новый администратор",
+  "Login *": "Логин *",
+  "Faol (tizimga kira oladi)": "Активен (может входить в систему)",
+  "Kamida bitta filial tanlang": "Выберите хотя бы один филиал",
+  "Ismni kiriting": "Введите имя",
+  "Filial biriktirilmagan": "Филиал не назначен",
+  "Administratorlar": "Администраторы",
+  "administrator qo'shish va filiallarga mas'ul qilish": "добавить администратора и назначить ответственным за филиалы"
 }

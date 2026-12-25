@@ -392,5 +392,9 @@
   "Shu holat bo'yicha filtrlash": "Filter by this status",
   "Yetib kelmagan": "Not delivered",
   "Brauzer serverdan javob olmagan so'rovlar — internet uzilgan yoki ulanish kesilgan": "Requests the browser got no server response for — the internet dropped or the connection was cut",
-  "Mijoz xabari": "Client report"
+  "Mijoz xabari": "Client report",
+  "{{username}} uchun mas'ul filiallar saqlandi": "Responsible branches saved for {{username}}",
+  "Mas'ul filiallarni o'zgartirish": "Change responsible branches",
+  "Hech biri belgilanmasa — administrator barcha filialga mas'ul bo'ladi.": "If none is checked, the administrator is responsible for all branches.",
+  "{{v}} — mas'ul filiallar": "{{v}} — responsible branches"
 }

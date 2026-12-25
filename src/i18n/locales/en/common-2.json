@@ -241,5 +241,10 @@
   "Kirim-chiqim": "Income & expenses",
   "Kirim toifalari": "Income categories",
   "Hostes": "Hostess",
-  "Mijoz kirgani, chiqqani va xona tozalanganini tasdiqlash": "Confirm guest arrival, departure and room cleaning"
+  "Mijoz kirgani, chiqqani va xona tozalanganini tasdiqlash": "Confirm guest arrival, departure and room cleaning",
+  "Mas'ul filiallar": "Responsible branches",
+  "Barcha filiallar": "All branches",
+  "Keyin ochiladigan filiallar ham kiradi": "Including branches opened later",
+  "Faqat tanlangan filiallar": "Only selected branches",
+  "Boshqa filiallarning ma'lumoti va xabarnomalari unga ko'rinmaydi": "Data and notifications of other branches are hidden from them"
 }

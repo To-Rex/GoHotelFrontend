@@ -78,6 +78,10 @@ export interface HotelStaff {
   phone: string | null
   branch_id?: string | null
   branch_name?: string | null
+  /** Faqat administratorda ma'noli: barcha filialga mas'ulmi yoki faqat
+   *  `branch_ids` dagilarga */
+  all_branches?: boolean
+  branch_ids?: string[]
   last_login_at: string | null
 }
 
@@ -370,6 +374,21 @@ export const useMoveStaffBranch = () => {
   })
 }
 
+/** Administratorni bir nechta filialga mas'ul qilish (yoki barchasiga). */
+export const useSetAdminBranches = () => {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async (payload: { id: string; allBranches: boolean; branchIds: string[] }) => {
+      const { data } = await panelApi.put(`/staff/${payload.id}/branches`, {
+        all_branches: payload.allBranches,
+        branch_ids: payload.allBranches ? [] : payload.branchIds,
+      })
+      return data
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["panelStaff"] }),
+  })
+}
+
 export const useResetStaffPassword = () =>
   useMutation({
     mutationFn: async (payload: { id: string; password: string }) => {
@@ -601,6 +620,8 @@ export const useCreateStaff = () => {
       first_name: string
       last_name: string
       user_type: string
+      /** Administrator uchun: bo'sh — barcha filial */
+      branch_ids?: string[]
     }) => {
       const { hotelId, ...body } = payload
       const { data } = await panelApi.post<HotelStaff>(

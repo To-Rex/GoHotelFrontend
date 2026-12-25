@@ -42,6 +42,7 @@ import { useWorkHoursSettings } from "@/features/settings/api/workHours"
 import type { Employee } from "@/types/api"
 import { usePermissions } from "@/lib/permissions"
 import { FaceUsersCard } from "@/features/auth/components/FaceUsersCard"
+import { AdminsCard } from "../components/AdminsCard"
 import { useAuthStore } from "@/store/auth"
 import { apiErrorMessage } from "@/lib/apiError"
 import { Button } from "@/components/ui/button"
@@ -102,7 +103,7 @@ const FormSection = ({
 )
 
 export const EmployeesPage = () => {
-  const { can, isAdmin, permissions } = usePermissions()
+  const { can, isAdmin, permissions, canManageSettings } = usePermissions()
   /* Menejer belgisi — `shift.force_close` ruxsati (loyihada menejer aynan
      shu bilan ajratiladi). Administrator ham kiradi. */
   const canResetFaces = isAdmin || permissions.includes("shift.force_close")
@@ -697,6 +698,22 @@ export const EmployeesPage = () => {
           </summary>
           <div className="mt-3">
             <FaceUsersCard />
+          </div>
+        </details>
+      )}
+
+      {/* ADMINISTRATORLAR — faqat sozlovchi va tizim ma'muri: administrator
+          qo'shish va uni bir nechta filialga mas'ul qilish */}
+      {canManageSettings && (
+        <details className="rounded-2xl border bg-white p-4">
+          <summary className="cursor-pointer select-none text-sm font-semibold text-gray-900">
+            {tr("Administratorlar")}
+            <span className="ml-2 font-normal text-gray-500">
+              {tr("administrator qo'shish va filiallarga mas'ul qilish")}
+            </span>
+          </summary>
+          <div className="mt-3">
+            <AdminsCard branches={branches} />
           </div>
         </details>
       )}
