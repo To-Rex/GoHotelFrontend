@@ -1,8 +1,35 @@
-import { defineConfig, loadEnv } from 'vite'
+import { defineConfig, loadEnv, type Connect, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { VitePWA } from 'vite-plugin-pwa'
 import path from 'path'
+import { discoveryDocument } from './src/features/mcp/lib/discovery.ts'
+
+// MCP (Claude, ChatGPT ulanishi): tashqi AI ilova OAuth manzillarini saytning
+// ILDIZIDAN qidiradi (/.well-known/oauth-...). Bu yo'llar backendga emas,
+// saytga keladi, shuning uchun hujjatlarni saytning o'zi beradi — ishlab
+// chiqarishda ham (sayt `vite preview` orqali xizmat qiladi). Backendga
+// uzatib bo'lmaydi: sayt konteyneri unga tashqi manzil orqali yeta olmaydi.
+const mcpDiscovery = (site: string): Plugin => {
+  const serve: Connect.NextHandleFunction = (req, res, next) => {
+    const doc = discoveryDocument(req.url || '', site)
+    if (!doc) return next()
+    res.statusCode = 200
+    res.setHeader('Content-Type', 'application/json')
+    res.setHeader('Cache-Control', 'no-cache')
+    res.setHeader('Access-Control-Allow-Origin', '*')
+    res.end(JSON.stringify(doc))
+  }
+  return {
+    name: 'mcp-discovery',
+    configureServer(server) {
+      server.middlewares.use(serve)
+    },
+    configurePreviewServer(server) {
+      server.middlewares.use(serve)
+    },
+  }
+}
 
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => {
@@ -10,19 +37,13 @@ export default defineConfig(({ mode }) => {
 
   const port = parseInt(env.VITE_PORT || '5173', 10)
   const isDev = mode === 'development'
-  const apiTarget = env.VITE_API_BASE || 'https://gohotel-gohotel-backend-lhyen5-ecceab-13-140-185-49.sslip.io'
-  // MCP (Claude, ChatGPT ulanishi): tashqi AI ilova OAuth manzillarini
-  // saytning ILDIZIDAN qidiradi (/.well-known/oauth-...). Ularni backend
-  // beradi, shuning uchun sayt shu yo'llarni backendga uzatadi — ishlab
-  // chiqarishda ham (sayt `vite preview` orqali xizmat qiladi).
-  const wellKnownProxy = {
-    '/.well-known/oauth-': { target: apiTarget, changeOrigin: true },
-  }
 
   return {
     plugins: [
       tailwindcss(),
       react(),
+      // Saytning ommaviy manzili backenddagi PUBLIC_URL bilan bir xil bo'lishi shart
+      mcpDiscovery(env.VITE_PUBLIC_URL || 'https://gohotels.uz'),
       // PWA: brauzerda "O'rnatish" belgisi chiqadi, alohida oynada native
       // ilovadek ochiladi. Yangi deploy chiqsa service worker avtomatik
       // yangilanadi (autoUpdate) — foydalanuvchi doim so'nggi versiyani oladi.
@@ -67,17 +88,15 @@ export default defineConfig(({ mode }) => {
       port,
       proxy: isDev ? {
         '/api': {
-          target: apiTarget,
+          target: env.VITE_API_BASE || 'https://gohotel-gohotel-backend-lhyen5-ecceab-13-140-185-49.sslip.io',
           changeOrigin: true,
         },
-        ...wellKnownProxy,
       } : undefined,
     },
     preview: {
       port: parseInt(env.VITE_PORT || '5173', 10),
       host: true,
       allowedHosts: true,
-      proxy: wellKnownProxy,
     },
   }
 })
