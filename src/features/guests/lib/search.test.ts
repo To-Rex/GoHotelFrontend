@@ -27,6 +27,17 @@ describe("guestSearchRank", () => {
     expect(guestSearchRank(guest({}), "+998995340313")).toBe(0)
   })
 
+  it("telefonning oxirgi 4 raqami bilan ham topadi", () => {
+    expect(guestSearchRank(guest({}), "0313")).toBe(0)
+    expect(guestSearchRank(guest({}), "03 13")).toBe(0)
+    expect(guestSearchRank(guest({}), "5340313")).toBe(0)
+    // oxiri emas, o'rtasi — telefon mosligi emas
+    expect(guestSearchRank(guest({}), "5340")).toBe(2)
+    // 3 raqam kam; harf aralash matn telefon emas
+    expect(guestSearchRank(guest({}), "313")).toBe(2)
+    expect(guestSearchRank(guest({}), "AA0313")).toBe(2)
+  })
+
   it("mos kelmasa 2", () => {
     expect(guestSearchRank(guest({}), "Dilshod")).toBe(2)
     expect(guestSearchRank(guest({}), "")).toBe(2)

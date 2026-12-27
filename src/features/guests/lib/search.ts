@@ -12,10 +12,10 @@ export const guestSearchRank = (
   const last = (guest.last_name || "").toLowerCase()
   const phone = (guest.phone || "").replace(/\D/g, "")
   const passport = (guest.passport_number || "").toLowerCase()
+  // Telefon oxirgi raqamlari bo'yicha: 4 tadan boshlab ("0313"), server bilan bir xil qoida
   const phoneHit =
-    digits.length >= 7 &&
-    phone.length >= 7 &&
-    phone.slice(-9) === digits.slice(-9)
+    (digits.length >= 7 || (digits.length >= 4 && /^[\d\s+()-]+$/.test(q))) &&
+    phone.endsWith(digits.slice(-9))
   const starts =
     first.startsWith(q) ||
     last.startsWith(q) ||
