@@ -45,9 +45,11 @@ export const useEmployeePhotos = () => {
   });
 };
 
-export const useEmployees = () => {
+// `refetchInterval` — Xodimlar sahifasi kim tizimga kirganini yangilab turadi
+export const useEmployees = (refetchInterval?: number) => {
   return useQuery({
     queryKey: ['employees'],
+    refetchInterval,
     queryFn: async () => {
       const { data } = await api.get<{ items: Employee[] }>('/employees/', {
         params: { limit: 500 },
@@ -128,13 +130,22 @@ export const useDeleteEmployee = () => {
 
 // Xodimni hisobdan chiqarish: barcha qurilmalaridagi (sayt, mobil ilova)
 // kirishlari yopiladi. Javob — nechta ochiq kirish yopilgani (0 — kirmagan edi).
-export const useLogoutEmployee = () =>
-  useMutation({
+export const useLogoutEmployee = () => {
+  const qc = useQueryClient();
+  return useMutation({
     mutationFn: async (id: string) => {
       const { data } = await api.post<{ sessions: number }>(`/employees/${id}/logout`);
       return data.sessions;
     },
+    // Ro'yxatda darhol "tizimga kirmagan" bo'lib ko'rinadi, keyin serverdan qayta olinadi
+    onSuccess: (_sessions, id) => {
+      qc.setQueryData<Employee[]>(['employees'], (list) =>
+        list?.map((e) => (e.id === id ? { ...e, active_sessions: 0 } : e))
+      );
+      qc.invalidateQueries({ queryKey: ['employees'] });
+    },
   });
+};
 
 // --- Ruxsatnomalar ---
 

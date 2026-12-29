@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
+import { API_URL } from "@/lib/api";
 
 // CONFIGURATOR — Sozlovchi: mehmonxonaga bog'lanmagan, istalgan mehmonxona va
 // filialni tanlab (Navbar → mehmonxona), uni sozlab beradi. Tanlangan
@@ -67,6 +68,16 @@ export const useAuthStore = create<AuthState>()(
       // Profilni (shu jumladan ruxsatlarni) tokenlarga tegmasdan yangilash
       setUser: (user) => set({ user }),
       logout: () => {
+        // Server ham bilsin: sessiya yopilmasa, chiqqan xodim Xodimlar sahifasida
+        // yana 7 kungacha "tizimga kirgan" bo'lib ko'rinardi. Javob kutilmaydi.
+        const token = localStorage.getItem("accessToken");
+        if (token) {
+          fetch(`${API_URL}/auth/logout`, {
+            method: "POST",
+            headers: { Authorization: `Bearer ${token}` },
+            keepalive: true,
+          }).catch(() => {});
+        }
         localStorage.removeItem("accessToken");
         localStorage.removeItem("refreshToken");
         set({ user: null, accessToken: null, refreshToken: null, isAuthenticated: false });

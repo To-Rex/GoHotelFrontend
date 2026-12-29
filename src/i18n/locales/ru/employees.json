@@ -197,5 +197,12 @@
   "Hisobdan chiqarish": "Вывести из аккаунта",
   "{{first_name}} {{last_name}} hisobdan chiqarilsinmi? U sayt va mobil ilovadan chiqadi, lekin paroli bilan qayta kira oladi.": "Вывести {{first_name}} {{last_name}} из аккаунта? Сотрудник выйдет из сайта и мобильного приложения, но сможет войти снова со своим паролем.",
   "Xodim hisobdan chiqarildi.": "Сотрудник выведен из аккаунта.",
-  "Xodim hozir tizimga kirmagan.": "Сотрудник сейчас не в системе."
+  "Xodim hozir tizimga kirmagan.": "Сотрудник сейчас не в системе.",
+  "Ochiq kirishlar: {{count}} ta": "Открытых входов: {{count}}",
+  "Tizimga kirgan": "В системе",
+  "Tizimga kirmagan": "Не в системе",
+  "Siz": "Вы",
+  "Xodim o'chirildi.": "Сотрудник удалён.",
+  "Filtrni tozalash": "Сбросить фильтр",
+  "Kirish holati": "Вход в систему"
 }

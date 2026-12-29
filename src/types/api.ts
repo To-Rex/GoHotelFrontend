@@ -291,6 +291,9 @@ export interface Employee {
   is_deleted: boolean;
   last_login_at?: string | null;
   created_at: string;
+  // Ochiq kirishlar soni (sayt, mobil ilova). null/undefined — server aytmadi:
+  // so'ragan odam xodimni hisobdan chiqara olmaydi (yoki eski server).
+  active_sessions?: number | null;
 }
 
 export interface Permission {

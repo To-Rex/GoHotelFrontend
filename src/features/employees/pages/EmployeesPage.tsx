@@ -1,4 +1,4 @@
-import { useState, useMemo, type ReactNode } from "react"
+import { useEffect, useState, useMemo, type ReactNode } from "react"
 import { useQueryClient } from "@tanstack/react-query"
 import {
   UserCog,
@@ -11,14 +11,18 @@ import {
   Search,
   LayoutGrid,
   List,
-  Phone,
   Building2,
-  CalendarDays,
   Clock,
   Camera,
   KeyRound,
   ShieldCheck,
   UserRound,
+  Users,
+  UserX,
+  MonitorSmartphone,
+  PowerOff,
+  CheckCircle2,
+  RotateCcw,
 } from "lucide-react"
 import {
   useEmployees,
@@ -45,6 +49,17 @@ import type { Employee } from "@/types/api"
 import { usePermissions } from "@/lib/permissions"
 import { FaceUsersCard } from "@/features/auth/components/FaceUsersCard"
 import { AdminsCard } from "../components/AdminsCard"
+import {
+  DeleteIconButton,
+  EditIconButton,
+  EmployeeAvatar,
+  EmployeeCard,
+  LogoutButton,
+  SessionBadge,
+  StatusBadge,
+} from "../components/EmployeeCard"
+import { ROLE_LABELS, STATUS_LABELS, riseDelay } from "../lib/labels"
+import { matchesFilter, signedIn, type EmployeeFilter } from "../lib/session"
 import { useAuthStore } from "@/store/auth"
 import { apiErrorMessage } from "@/lib/apiError"
 import { Button } from "@/components/ui/button"
@@ -65,25 +80,6 @@ import { tr } from "@/i18n"
 
 const selectClass =
   "w-full flex h-10 items-center justify-between rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
-
-const STATUS_LABELS: Record<string, string> = {
-  ACTIVE: tr("Faol"),
-  INACTIVE: tr("Nofaol"),
-  TERMINATED: tr("Ishdan bo'shatilgan"),
-}
-
-const statusBadge: Record<string, string> = {
-  ACTIVE: "bg-emerald-100 text-emerald-700",
-  INACTIVE: "bg-amber-100 text-amber-700",
-  TERMINATED: "bg-red-100 text-red-600",
-}
-
-const ROLE_LABELS: Record<string, string> = {
-  SUPER_ADMIN: tr("Super admin"),
-  CONFIGURATOR: tr("Sozlovchi"),
-  ADMIN: tr("Administrator"),
-  EMPLOYEE: tr("Xodim"),
-}
 
 // Dialog ichidagi forma bo'limi: kichik sarlavha (ikonka bilan) + maydonlar
 const FormSection = ({
@@ -114,7 +110,9 @@ export const EmployeesPage = () => {
   const canDelete = can("employee.delete")
   const user = useAuthStore((s) => s.user)
 
-  const { data: employees = [], isLoading } = useEmployees()
+  // Har 15 soniyada yangilanadi: kim tizimga kirgani va «Hisobdan chiqarish»
+  // tugmasi faolligi eskirib qolmasin
+  const { data: employees = [], isLoading } = useEmployees(15_000)
   const { data: branches = [] } = useBranches()
   const { data: allPermissions = [] } = usePermissionsList()
   // Xodim suratlari (user id -> URL) — jadval avatarlari uchun
@@ -169,7 +167,11 @@ export const EmployeesPage = () => {
     } catch {}
   }
 
+  // Yuqoridagi sanoq kartalari filtr ham: bosilsa faqat o'sha xodimlar qoladi
+  const [filter, setFilter] = useState<EmployeeFilter>("all")
+
   const filtered = employees.filter((e) => {
+    if (!matchesFilter(e, filter)) return false
     if (!search.trim()) return true
     const q = search.toLowerCase()
     return (
@@ -474,23 +476,47 @@ export const EmployeesPage = () => {
     }
   }
 
-  const onDelete = async (e: Employee) => {
-    if (!confirm(tr("{{first_name}} {{last_name}} xodimini o'chirasizmi?", { first_name: e.first_name, last_name: e.last_name }))) return
-    try {
-      await deleteMutation.mutateAsync(e.id)
-    } catch (err) {
-      alert(apiErrorMessage(err))
-    }
+  // --- Tasdiqlash oynasi: hisobdan chiqarish yoki o'chirish ---
+  // `open` alohida: oyna yopilayotganda (animatsiya) matni yo'qolib qolmaydi
+  const [ask, setAsk] = useState<{
+    kind: "logout" | "delete"
+    employee: Employee
+    open: boolean
+  } | null>(null)
+  const [askError, setAskError] = useState<string | null>(null)
+  const openAsk = (kind: "logout" | "delete", employee: Employee) => {
+    setAskError(null)
+    setAsk({ kind, employee, open: true })
   }
+  const closeAsk = () => setAsk((a) => a && { ...a, open: false })
 
-  // Xodimni barcha qurilmalarida hisobdan chiqarish (o'zini emas)
-  const onForceLogout = async (e: Employee) => {
-    if (!confirm(tr("{{first_name}} {{last_name}} hisobdan chiqarilsinmi? U sayt va mobil ilovadan chiqadi, lekin paroli bilan qayta kira oladi.", { first_name: e.first_name, last_name: e.last_name }))) return
+  // Amal natijasi — pastda bir necha soniya ko'rinadigan xabar
+  const [notice, setNotice] = useState<{ name: string; text: string } | null>(null)
+  useEffect(() => {
+    if (!notice) return
+    const timer = setTimeout(() => setNotice(null), 5000)
+    return () => clearTimeout(timer)
+  }, [notice])
+
+  const asking = deleteMutation.isPending || logoutMutation.isPending
+  const onConfirm = async () => {
+    if (!ask) return
+    const { kind, employee: e } = ask
+    setAskError(null)
     try {
-      const sessions = await logoutMutation.mutateAsync(e.id)
-      alert(sessions > 0 ? tr("Xodim hisobdan chiqarildi.") : tr("Xodim hozir tizimga kirmagan."))
+      let text: string
+      if (kind === "delete") {
+        await deleteMutation.mutateAsync(e.id)
+        text = tr("Xodim o'chirildi.")
+      } else {
+        // Xodimni barcha qurilmalarida hisobdan chiqarish (o'zini emas)
+        const sessions = await logoutMutation.mutateAsync(e.id)
+        text = sessions > 0 ? tr("Xodim hisobdan chiqarildi.") : tr("Xodim hozir tizimga kirmagan.")
+      }
+      closeAsk()
+      setNotice({ name: `${e.first_name} ${e.last_name}`, text })
     } catch (err) {
-      alert(apiErrorMessage(err))
+      setAskError(apiErrorMessage(err))
     }
   }
 
@@ -500,138 +526,93 @@ export const EmployeesPage = () => {
     setPermsMutation.isPending ||
     uploading
 
+  const gridClass = "grid gap-3 sm:gap-4 grid-cols-[repeat(auto-fill,minmax(250px,1fr))]"
+
   if (isLoading) {
     return (
-      <div className="space-y-4">
+      <div className="space-y-5">
         <h1 className="text-2xl font-bold">{tr("Xodimlar")}</h1>
-        <Skeleton className="h-10 w-full" />
-        <Skeleton className="h-10 w-full" />
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          {[0, 1, 2, 3].map((i) => (
+            <Skeleton key={i} className="h-[68px] rounded-2xl" />
+          ))}
+        </div>
+        <div className={gridClass}>
+          {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => (
+            <Skeleton key={i} className="h-[320px] rounded-2xl" />
+          ))}
+        </div>
       </div>
     )
   }
 
   const activeCount = employees.filter((e) => e.status === "ACTIVE").length
+  // Server kirish holatini faqat xodimni hisobdan chiqara oladiganlarga aytadi
+  const sessionsKnown = employees.some((e) => signedIn(e) !== null)
+  const tiles: { id: EmployeeFilter; label: string; icon: typeof Users; tone: string }[] = [
+    { id: "all", label: tr("Hammasi"), icon: Users, tone: "bg-primary-50 text-primary-700" },
+    ...(sessionsKnown
+      ? [
+          {
+            id: "signed" as const,
+            label: tr("Tizimga kirgan"),
+            icon: MonitorSmartphone,
+            tone: "bg-emerald-100 text-emerald-700",
+          },
+          {
+            id: "unsigned" as const,
+            label: tr("Tizimga kirmagan"),
+            icon: PowerOff,
+            tone: "bg-gray-100 text-gray-500",
+          },
+        ]
+      : []),
+    { id: "inactive", label: tr("Nofaol"), icon: UserX, tone: "bg-amber-100 text-amber-700" },
+  ]
+
+  const emptyState = (
+    <div className="animate-dash-rise flex flex-col items-center gap-2 rounded-2xl border border-dashed py-14 text-gray-400">
+      <UserCog className="h-8 w-8" />
+      <p className="text-sm">{tr("Xodimlar topilmadi")}</p>
+      {(search.trim() || filter !== "all") && (
+        <button
+          type="button"
+          onClick={() => {
+            setSearch("")
+            setFilter("all")
+          }}
+          className="mt-1 inline-flex items-center gap-1.5 rounded-lg border border-gray-200 px-3 py-1.5 text-xs font-medium text-gray-600 transition-colors hover:bg-gray-50"
+        >
+          <RotateCcw className="h-3.5 w-3.5" />
+          {tr("Filtrni tozalash")}
+        </button>
+      )}
+    </div>
+  )
 
   // Xodim kartalari (grid) — "grid" rejimida asosiy ko'rinish, "table"
   // rejimida esa mobil ekranda jadval o'rniga shu kartalar chiqadi
   // (kod dublikat bo'lmasligi uchun bitta konstantaga ajratilgan)
   const gridCards =
     filtered.length === 0 ? (
-      <div className="flex flex-col items-center gap-2 rounded-2xl border border-dashed py-14 text-gray-400">
-        <UserCog className="h-8 w-8" />
-        <p className="text-sm">{tr("Xodimlar topilmadi")}</p>
-      </div>
+      emptyState
     ) : (
       /* auto-fill: ustunlar soni displayga qarab o'zi moslashadi */
-      <div className="grid gap-3 sm:gap-4 grid-cols-[repeat(auto-fill,minmax(210px,1fr))]">
-        {filtered.map((e) => (
-          <div
+      <div className={gridClass}>
+        {filtered.map((e, i) => (
+          <EmployeeCard
             key={e.id}
-            className="group relative rounded-2xl border bg-white p-5 text-center transition-all hover:-translate-y-0.5 hover:shadow-md"
-          >
-            {/* Katta surat — kartaning markaziy elementi */}
-            {photosMap[e.id] ? (
-              <img
-                src={photosMap[e.id]}
-                alt=""
-                className="mx-auto h-24 w-24 rounded-full border-2 border-primary-100 object-cover shadow-sm"
-              />
-            ) : (
-              <span className="mx-auto flex h-24 w-24 items-center justify-center rounded-full bg-primary-100 text-2xl font-bold text-primary-700">
-                {`${e.first_name?.[0] ?? ""}${e.last_name?.[0] ?? ""}`.toUpperCase() ||
-                  "?"}
-              </span>
-            )}
-
-            <p className="mt-3 truncate font-bold text-gray-900">
-              {e.first_name} {e.last_name}
-            </p>
-            <p className="truncate text-xs text-gray-400">@{e.username}</p>
-
-            <div className="mt-2.5 flex flex-wrap justify-center gap-1.5">
-              <span className="rounded-full bg-gray-100 px-2 py-0.5 text-[11px] font-medium text-gray-600">
-                {ROLE_LABELS[e.user_type] || e.user_type}
-              </span>
-              <span
-                className={cn(
-                  "rounded-full px-2 py-0.5 text-[11px] font-medium",
-                  statusBadge[e.status] || statusBadge.ACTIVE
-                )}
-              >
-                {STATUS_LABELS[e.status] || e.status}
-              </span>
-            </div>
-
-            <div className="mt-3.5 space-y-1.5 border-t border-gray-100 pt-3 text-left text-xs text-gray-500">
-              <p className="flex items-center gap-2">
-                <Phone className="h-3.5 w-3.5 flex-shrink-0 text-gray-400" />
-                <span className="truncate">{e.phone || "—"}</span>
-              </p>
-              <p className="flex items-center gap-2">
-                <Building2 className="h-3.5 w-3.5 flex-shrink-0 text-gray-400" />
-                <span className="truncate">
-                  {(e.branch_id && branchMap[e.branch_id]) || "—"}
-                </span>
-              </p>
-              <p className="flex items-center gap-2">
-                <CalendarDays className="h-3.5 w-3.5 flex-shrink-0 text-gray-400" />
-                <span className="truncate">{e.hire_date || "—"}</span>
-              </p>
-              <p className="flex items-center gap-2">
-                <Clock className="h-3.5 w-3.5 flex-shrink-0 text-gray-400" />
-                <span className="truncate">
-                  {e.work_start || "09:00"}–{e.work_end || "18:00"} ·{" "}
-                  {tr("{{count}} soat", { count: e.work_hours_per_day ?? 8 })}
-                </span>
-              </p>
-              {e.user_type === "EMPLOYEE" && e.allow_outside_work_hours === true && (
-                <p className="pl-[22px]">
-                  <span
-                    title={tr("Ish vaqti nazorati yoqilgan bo'lsa ham bu xodim istalgan vaqtda tizimda ishlay oladi.")}
-                    className="inline-flex rounded-full bg-violet-50 px-2 py-0.5 text-[11px] font-medium text-violet-700"
-                  >
-                    {tr("Ish vaqtidan tashqari ham")}
-                  </span>
-                </p>
-              )}
-            </div>
-
-            {(canEdit || canDelete) && (
-              <div className="absolute right-2.5 top-2.5 flex gap-0.5 opacity-0 transition-opacity group-hover:opacity-100">
-                {canEdit && (
-                  <button
-                    type="button"
-                    title={tr("Tahrirlash")}
-                    onClick={() => openEdit(e)}
-                    className="rounded-md bg-white/90 p-1.5 text-gray-400 shadow-sm ring-1 ring-gray-200 hover:text-gray-600"
-                  >
-                    <Pencil className="h-3.5 w-3.5" />
-                  </button>
-                )}
-                {canEdit && e.id !== user?.id && (
-                  <button
-                    type="button"
-                    title={tr("Hisobdan chiqarish")}
-                    aria-label={tr("Hisobdan chiqarish")}
-                    onClick={() => onForceLogout(e)}
-                    className="rounded-md bg-white/90 p-1.5 text-amber-500 shadow-sm ring-1 ring-gray-200 hover:bg-amber-50 hover:text-amber-600"
-                  >
-                    <LogOut className="h-3.5 w-3.5" />
-                  </button>
-                )}
-                {canDelete && e.id !== user?.id && (
-                  <button
-                    type="button"
-                    title={tr("O'chirish")}
-                    onClick={() => onDelete(e)}
-                    className="rounded-md bg-white/90 p-1.5 text-red-400 shadow-sm ring-1 ring-gray-200 hover:bg-red-50 hover:text-red-600"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </button>
-                )}
-              </div>
-            )}
-          </div>
+            employee={e}
+            index={i}
+            photo={photosMap[e.id]}
+            branchName={e.branch_id ? branchMap[e.branch_id] : undefined}
+            isSelf={e.id === user?.id}
+            canEdit={canEdit}
+            canDelete={canDelete}
+            onEdit={() => openEdit(e)}
+            onLogout={() => openAsk("logout", e)}
+            onDelete={() => openAsk("delete", e)}
+          />
         ))}
       </div>
     )
@@ -657,11 +638,45 @@ export const EmployeesPage = () => {
           </div>
         </div>
         {canCreate && (
-          <Button onClick={openCreate}>
+          <Button onClick={openCreate} className="transition-transform active:scale-[0.97]">
             <Plus className="h-4 w-4 mr-2" />
             {tr("Xodim qo'shish")}
           </Button>
         )}
+      </div>
+
+      {/* Sanoq kartalari — bir qarashda holat, bosilsa filtr */}
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {tiles.map((t, i) => (
+          <button
+            key={t.id}
+            type="button"
+            aria-pressed={filter === t.id}
+            onClick={() => setFilter(t.id)}
+            style={riseDelay(i)}
+            className={cn(
+              "animate-dash-rise flex items-center gap-3 rounded-2xl border bg-white p-3.5 text-left transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md",
+              filter === t.id
+                ? "border-primary-400 shadow-md shadow-primary-500/10 ring-2 ring-primary-500/20"
+                : "hover:border-primary-200"
+            )}
+          >
+            <span
+              className={cn(
+                "flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl",
+                t.tone
+              )}
+            >
+              <t.icon className="h-5 w-5" />
+            </span>
+            <span className="min-w-0">
+              <span className="block text-2xl font-bold leading-none tabular-nums text-gray-900">
+                {employees.filter((e) => matchesFilter(e, t.id)).length}
+              </span>
+              <span className="mt-1 block truncate text-xs text-gray-500">{t.label}</span>
+            </span>
+          </button>
+        ))}
       </div>
 
       {/* Qidiruv + ko'rinish almashtirgich */}
@@ -752,13 +767,14 @@ export const EmployeesPage = () => {
       <div className="md:hidden">{gridCards}</div>
 
       {/* DESKTOP/PLANSHET: jadval ko'rinishi */}
-      <div className="hidden rounded-2xl border bg-white overflow-hidden md:block">
+      <div className="animate-dash-rise hidden rounded-2xl border bg-white overflow-hidden md:block">
         <Table>
           <TableHeader>
             <TableRow>
               <TableHead>{tr("F.I.Sh")}</TableHead>
               <TableHead>{tr("Roli")}</TableHead>
               <TableHead>{tr("Holat")}</TableHead>
+              {sessionsKnown && <TableHead>{tr("Kirish holati")}</TableHead>}
               <TableHead>{tr("Telefon")}</TableHead>
               <TableHead>{tr("Filial")}</TableHead>
               <TableHead>{tr("Ishga olingan")}</TableHead>
@@ -771,7 +787,7 @@ export const EmployeesPage = () => {
           <TableBody>
             {filtered.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={8} className="text-center py-6 text-gray-400">
+                <TableCell colSpan={9} className="text-center py-6 text-gray-400">
                   {tr("Xodimlar topilmadi")}
                 </TableCell>
               </TableRow>
@@ -779,21 +795,16 @@ export const EmployeesPage = () => {
               filtered.map((e) => (
                 <TableRow key={e.id}>
                   <TableCell>
-                    <div className="flex items-center gap-2">
-                      {photosMap[e.id] ? (
-                        <img
-                          src={photosMap[e.id]}
-                          alt=""
-                          className="h-8 w-8 flex-shrink-0 rounded-full border border-gray-200 object-cover"
-                        />
-                      ) : (
-                        <span className="flex h-7 w-7 items-center justify-center rounded-md bg-primary-50 text-primary-600">
-                          <UserCog className="h-4 w-4" />
-                        </span>
-                      )}
+                    <div className="flex items-center gap-2.5 pl-1">
+                      <EmployeeAvatar employee={e} photo={photosMap[e.id]} />
                       <div>
                         <p className="font-medium leading-tight">
                           {e.first_name} {e.last_name}
+                          {e.id === user?.id && (
+                            <span className="ml-1.5 rounded-full bg-primary-50 px-1.5 py-0.5 text-[10px] font-semibold text-primary-700">
+                              {tr("Siz")}
+                            </span>
+                          )}
                         </p>
                         <p className="text-xs text-gray-400 leading-tight">
                           @{e.username}
@@ -805,15 +816,13 @@ export const EmployeesPage = () => {
                     {ROLE_LABELS[e.user_type] || e.user_type}
                   </TableCell>
                   <TableCell>
-                    <span
-                      className={cn(
-                        "text-xs font-medium px-2 py-0.5 rounded-full",
-                        statusBadge[e.status] || statusBadge.ACTIVE
-                      )}
-                    >
-                      {STATUS_LABELS[e.status] || e.status}
-                    </span>
+                    <StatusBadge status={e.status} />
                   </TableCell>
+                  {sessionsKnown && (
+                    <TableCell>
+                      <SessionBadge employee={e} />
+                    </TableCell>
+                  )}
                   <TableCell className="text-gray-600">{e.phone || "—"}</TableCell>
                   <TableCell className="text-gray-600">
                     {(e.branch_id && branchMap[e.branch_id]) || "—"}
@@ -836,34 +845,13 @@ export const EmployeesPage = () => {
                   </TableCell>
                   {(canEdit || canDelete) && (
                     <TableCell className="text-right">
-                      <div className="flex justify-end gap-1">
-                        {canEdit && (
-                          <Button variant="ghost" size="sm" onClick={() => openEdit(e)}>
-                            <Pencil className="h-3.5 w-3.5 mr-1" />
-                            {tr("Tahrirlash")}
-                          </Button>
-                        )}
+                      <div className="flex justify-end gap-1.5">
                         {canEdit && e.id !== user?.id && (
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            className="text-amber-600 hover:text-amber-700"
-                            onClick={() => onForceLogout(e)}
-                          >
-                            <LogOut className="h-3.5 w-3.5 mr-1" />
-                            {tr("Hisobdan chiqarish")}
-                          </Button>
+                          <LogoutButton employee={e} onClick={() => openAsk("logout", e)} className="h-8" />
                         )}
+                        {canEdit && <EditIconButton onClick={() => openEdit(e)} />}
                         {canDelete && e.id !== user?.id && (
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            className="text-red-600 hover:text-red-700"
-                            onClick={() => onDelete(e)}
-                          >
-                            <Trash2 className="h-3.5 w-3.5 mr-1" />
-                            {tr("O'chirish")}
-                          </Button>
+                          <DeleteIconButton onClick={() => openAsk("delete", e)} />
                         )}
                       </div>
                     </TableCell>
@@ -876,6 +864,93 @@ export const EmployeesPage = () => {
       </div>
       </>
       )}
+
+      {/* Amal natijasi — pastda, ro'yxat qayerga aylantirilgan bo'lsa ham ko'rinadi */}
+      {notice && (
+        <div className="pointer-events-none fixed inset-x-0 bottom-6 z-50 flex justify-center px-4">
+          <div
+            role="status"
+            className="animate-dash-rise pointer-events-auto flex items-center gap-2.5 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800 shadow-lg"
+          >
+            <CheckCircle2 className="h-4 w-4 flex-shrink-0" />
+            <span>
+              <b className="font-semibold">{notice.name}</b> — {notice.text}
+            </span>
+          </div>
+        </div>
+      )}
+
+      {/* Tasdiqlash: hisobdan chiqarish (sariq) yoki o'chirish (qizil) */}
+      <Dialog open={!!ask?.open} onOpenChange={(open) => !open && !asking && closeAsk()}>
+        <DialogContent
+          className="gap-0 p-0 sm:max-w-[420px]"
+          showCloseButton={false}
+          aria-describedby={undefined}
+        >
+          {ask && (
+            <>
+              <div className="flex flex-col items-center px-6 pt-6 text-center">
+                <span
+                  className={cn(
+                    "flex h-12 w-12 items-center justify-center rounded-full",
+                    ask.kind === "delete" ? "bg-red-50 text-red-600" : "bg-amber-100 text-amber-700"
+                  )}
+                >
+                  {ask.kind === "delete" ? <Trash2 className="h-5 w-5" /> : <LogOut className="h-5 w-5" />}
+                </span>
+                <DialogTitle className="mt-3 text-base font-bold">
+                  {ask.kind === "delete" ? tr("Xodimni o'chirish") : tr("Hisobdan chiqarish")}
+                </DialogTitle>
+                <div className="mt-3 flex max-w-full items-center gap-2.5 rounded-xl border border-gray-100 bg-gray-50 px-3 py-2 text-left">
+                  <EmployeeAvatar employee={ask.employee} photo={photosMap[ask.employee.id]} />
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-semibold text-gray-900">
+                      {ask.employee.first_name} {ask.employee.last_name}
+                    </p>
+                    <p className="truncate text-xs text-gray-400">@{ask.employee.username}</p>
+                  </div>
+                </div>
+                <p className="mt-3 text-sm leading-relaxed text-gray-600">
+                  {ask.kind === "delete"
+                    ? tr("{{first_name}} {{last_name}} xodimini o'chirasizmi?", { first_name: ask.employee.first_name, last_name: ask.employee.last_name })
+                    : tr("{{first_name}} {{last_name}} hisobdan chiqarilsinmi? U sayt va mobil ilovadan chiqadi, lekin paroli bilan qayta kira oladi.", { first_name: ask.employee.first_name, last_name: ask.employee.last_name })}
+                </p>
+                {ask.kind === "logout" && (ask.employee.active_sessions ?? 0) > 0 && (
+                  <p className="mt-1.5 text-xs text-gray-400">
+                    {tr("Ochiq kirishlar: {{count}} ta", { count: ask.employee.active_sessions ?? 0 })}
+                  </p>
+                )}
+                {askError && (
+                  <div
+                    role="alert"
+                    className="mt-3 w-full whitespace-pre-line rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-left text-sm text-red-600"
+                  >
+                    {askError}
+                  </div>
+                )}
+              </div>
+              <div className="mt-5 flex gap-2 border-t px-6 py-4">
+                <Button variant="outline" className="flex-1" onClick={closeAsk} disabled={asking}>
+                  {tr("Bekor qilish")}
+                </Button>
+                <Button
+                  onClick={onConfirm}
+                  disabled={asking}
+                  className={cn(
+                    "flex-1",
+                    ask.kind === "delete"
+                      ? "bg-red-600 text-white hover:bg-red-700"
+                      : "bg-amber-400 text-amber-950 hover:bg-amber-500"
+                  )}
+                >
+                  {asking && <Loader2 className="h-4 w-4 animate-spin" />}
+                  {ask.kind === "delete" ? tr("O'chirish") : tr("Hisobdan chiqarish")}
+                </Button>
+              </div>
+            </>
+          )}
+        </DialogContent>
+      </Dialog>
 
       <Dialog open={modalOpen} onOpenChange={setModalOpen}>
         {/* overflow-hidden QO'YILMAYDI — dialog asosidagi overflow-y-auto

@@ -186,5 +186,12 @@
   "Hisobdan chiqarish": "Sign out",
   "{{first_name}} {{last_name}} hisobdan chiqarilsinmi? U sayt va mobil ilovadan chiqadi, lekin paroli bilan qayta kira oladi.": "Sign out {{first_name}} {{last_name}}? They will be signed out of the site and the mobile app, but can sign in again with their password.",
   "Xodim hisobdan chiqarildi.": "The employee has been signed out.",
-  "Xodim hozir tizimga kirmagan.": "The employee is not signed in right now."
+  "Xodim hozir tizimga kirmagan.": "The employee is not signed in right now.",
+  "Ochiq kirishlar: {{count}} ta": "Open sign-ins: {{count}}",
+  "Tizimga kirgan": "Signed in",
+  "Tizimga kirmagan": "Not signed in",
+  "Siz": "You",
+  "Xodim o'chirildi.": "The employee has been deleted.",
+  "Filtrni tozalash": "Clear filter",
+  "Kirish holati": "Sign-in status"
 }
