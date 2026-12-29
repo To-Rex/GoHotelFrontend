@@ -5,6 +5,7 @@ import {
   Plus,
   Pencil,
   Trash2,
+  LogOut,
   Loader2,
   X,
   Search,
@@ -24,6 +25,7 @@ import {
   useCreateEmployee,
   useUpdateEmployee,
   useDeleteEmployee,
+  useLogoutEmployee,
   usePermissionsList,
   useSetUserPermissions,
   useUserPermissions,
@@ -125,6 +127,7 @@ export const EmployeesPage = () => {
   const createMutation = useCreateEmployee()
   const updateMutation = useUpdateEmployee()
   const deleteMutation = useDeleteEmployee()
+  const logoutMutation = useLogoutEmployee()
   const setPermsMutation = useSetUserPermissions()
 
   // Rol shablonlari: menejer (admin emas) faqat "Farrosh", "Texnik xizmat",
@@ -480,6 +483,17 @@ export const EmployeesPage = () => {
     }
   }
 
+  // Xodimni barcha qurilmalarida hisobdan chiqarish (o'zini emas)
+  const onForceLogout = async (e: Employee) => {
+    if (!confirm(tr("{{first_name}} {{last_name}} hisobdan chiqarilsinmi? U sayt va mobil ilovadan chiqadi, lekin paroli bilan qayta kira oladi.", { first_name: e.first_name, last_name: e.last_name }))) return
+    try {
+      const sessions = await logoutMutation.mutateAsync(e.id)
+      alert(sessions > 0 ? tr("Xodim hisobdan chiqarildi.") : tr("Xodim hozir tizimga kirmagan."))
+    } catch (err) {
+      alert(apiErrorMessage(err))
+    }
+  }
+
   const saving =
     createMutation.isPending ||
     updateMutation.isPending ||
@@ -592,6 +606,17 @@ export const EmployeesPage = () => {
                     className="rounded-md bg-white/90 p-1.5 text-gray-400 shadow-sm ring-1 ring-gray-200 hover:text-gray-600"
                   >
                     <Pencil className="h-3.5 w-3.5" />
+                  </button>
+                )}
+                {canEdit && e.id !== user?.id && (
+                  <button
+                    type="button"
+                    title={tr("Hisobdan chiqarish")}
+                    aria-label={tr("Hisobdan chiqarish")}
+                    onClick={() => onForceLogout(e)}
+                    className="rounded-md bg-white/90 p-1.5 text-amber-500 shadow-sm ring-1 ring-gray-200 hover:bg-amber-50 hover:text-amber-600"
+                  >
+                    <LogOut className="h-3.5 w-3.5" />
                   </button>
                 )}
                 {canDelete && e.id !== user?.id && (
@@ -816,6 +841,17 @@ export const EmployeesPage = () => {
                           <Button variant="ghost" size="sm" onClick={() => openEdit(e)}>
                             <Pencil className="h-3.5 w-3.5 mr-1" />
                             {tr("Tahrirlash")}
+                          </Button>
+                        )}
+                        {canEdit && e.id !== user?.id && (
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="text-amber-600 hover:text-amber-700"
+                            onClick={() => onForceLogout(e)}
+                          >
+                            <LogOut className="h-3.5 w-3.5 mr-1" />
+                            {tr("Hisobdan chiqarish")}
                           </Button>
                         )}
                         {canDelete && e.id !== user?.id && (

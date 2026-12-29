@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Outlet, Navigate, useLocation } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
 import { Sidebar } from "./Sidebar";
 import { Navbar } from "./Navbar";
 import { FaceRequiredGate } from "@/features/auth/components/FaceRequiredGate";
@@ -92,6 +93,18 @@ export const MainLayout = () => {
     if (!isAuthenticated) return;
     return startPresence(() => void api.post("/presence/ping").catch(() => {}));
   }, [isAuthenticated]);
+
+  // Administrator xodimni hisobdan chiqarsa, xodim hech narsa bosmasa ham
+  // tezda kirish sahifasiga chiqadi: sessiya har 10 soniyada tekshiriladi
+  // (yengil so'rov; rad javobini api interceptor hal qiladi). Tab orqa fonda
+  // bo'lsa so'ralmaydi — unga qaytilganda darhol tekshiriladi.
+  useQuery({
+    queryKey: ["sessionAlive"],
+    queryFn: () => api.get("/auth/session").then(() => null),
+    enabled: isAuthenticated,
+    refetchInterval: 10_000,
+    retry: false,
+  });
 
   // Boshqa tabda mehmonxona almashtirildi (sozlovchi / tizim ma'muri):
   // token barcha tablar uchun umumiy, shuning uchun bu tab eski mehmonxona

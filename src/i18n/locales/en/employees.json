@@ -182,5 +182,9 @@
   "Ismni kiriting": "Enter the first name",
   "Filial biriktirilmagan": "No branch assigned",
   "Administratorlar": "Administrators",
-  "administrator qo'shish va filiallarga mas'ul qilish": "add an administrator and assign branches"
+  "administrator qo'shish va filiallarga mas'ul qilish": "add an administrator and assign branches",
+  "Hisobdan chiqarish": "Sign out",
+  "{{first_name}} {{last_name}} hisobdan chiqarilsinmi? U sayt va mobil ilovadan chiqadi, lekin paroli bilan qayta kira oladi.": "Sign out {{first_name}} {{last_name}}? They will be signed out of the site and the mobile app, but can sign in again with their password.",
+  "Xodim hisobdan chiqarildi.": "The employee has been signed out.",
+  "Xodim hozir tizimga kirmagan.": "The employee is not signed in right now."
 }

@@ -126,6 +126,16 @@ export const useDeleteEmployee = () => {
   });
 };
 
+// Xodimni hisobdan chiqarish: barcha qurilmalaridagi (sayt, mobil ilova)
+// kirishlari yopiladi. Javob — nechta ochiq kirish yopilgani (0 — kirmagan edi).
+export const useLogoutEmployee = () =>
+  useMutation({
+    mutationFn: async (id: string) => {
+      const { data } = await api.post<{ sessions: number }>(`/employees/${id}/logout`);
+      return data.sessions;
+    },
+  });
+
 // --- Ruxsatnomalar ---
 
 export const usePermissionsList = () => {

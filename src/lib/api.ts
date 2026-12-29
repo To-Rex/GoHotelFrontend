@@ -19,6 +19,7 @@ import {
   recordClientFailure,
 } from "./clientErrors";
 import { getDeviceId } from "./deviceId";
+import { FORCED_LOGIN_PATH, isForcedLogout } from "./forcedLogout";
 import { HOTEL_BLOCK_MESSAGE_KEY, isHotelBlockCode } from "./hotelBlock";
 import {
   isOutsideWorkHoursResponse,
@@ -123,6 +124,23 @@ api.interceptors.response.use(
       return Promise.reject(error);
     }
 
+    /* ADMINISTRATOR XODIMNI HISOBDAN CHIQARDI.
+
+       Server chiqarilgan xodimning har so'roviga 401 `FORCED_LOGOUT`
+       qaytaradi. Token yangilashga urinilmaydi (u ham rad etiladi):
+       sessiya tozalanadi va kirish sahifasida sababi ko'rsatiladi. */
+    if (
+      isForcedLogout(error.response?.status, error.response?.data?.error_code) &&
+      !isAuthPath
+    ) {
+      localStorage.removeItem("accessToken");
+      localStorage.removeItem("refreshToken");
+      if (!window.location.pathname.startsWith("/login")) {
+        window.location.replace(FORCED_LOGIN_PATH);
+      }
+      return Promise.reject(error);
+    }
+
     /* MEHMONXONA XIZMATI TO'XTATILGAN.
 
        Panel obyektni to'xtatsa, server har bir so'rovga 403 va
@@ -210,7 +228,11 @@ api.interceptors.response.use(
         localStorage.removeItem("refreshToken");
         // Login sahifasida turgan bo'lsak qayta yuklash shart emas
         if (!window.location.pathname.startsWith("/login")) {
-          window.location.href = "/login";
+          // Access token eskirgan bo'lsa, chiqarilgani shu yerda ma'lum bo'ladi
+          const refused = axios.isAxiosError(err) ? err.response : undefined;
+          window.location.href = isForcedLogout(refused?.status, refused?.data?.error_code)
+            ? FORCED_LOGIN_PATH
+            : "/login";
         }
         return Promise.reject(err);
       }

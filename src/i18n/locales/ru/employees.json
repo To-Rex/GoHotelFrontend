@@ -193,5 +193,9 @@
   "Ismni kiriting": "Введите имя",
   "Filial biriktirilmagan": "Филиал не назначен",
   "Administratorlar": "Администраторы",
-  "administrator qo'shish va filiallarga mas'ul qilish": "добавить администратора и назначить ответственным за филиалы"
+  "administrator qo'shish va filiallarga mas'ul qilish": "добавить администратора и назначить ответственным за филиалы",
+  "Hisobdan chiqarish": "Вывести из аккаунта",
+  "{{first_name}} {{last_name}} hisobdan chiqarilsinmi? U sayt va mobil ilovadan chiqadi, lekin paroli bilan qayta kira oladi.": "Вывести {{first_name}} {{last_name}} из аккаунта? Сотрудник выйдет из сайта и мобильного приложения, но сможет войти снова со своим паролем.",
+  "Xodim hisobdan chiqarildi.": "Сотрудник выведен из аккаунта.",
+  "Xodim hozir tizimga kirmagan.": "Сотрудник сейчас не в системе."
 }
