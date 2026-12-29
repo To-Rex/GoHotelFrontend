@@ -19,7 +19,7 @@ import {
   recordClientFailure,
 } from "./clientErrors";
 import { getDeviceId } from "./deviceId";
-import { FORCED_LOGIN_PATH, isForcedLogout } from "./forcedLogout";
+import { forcedLoginPath, forcedReasonOf } from "./forcedLogout";
 import { HOTEL_BLOCK_MESSAGE_KEY, isHotelBlockCode } from "./hotelBlock";
 import {
   isOutsideWorkHoursResponse,
@@ -124,19 +124,18 @@ api.interceptors.response.use(
       return Promise.reject(error);
     }
 
-    /* ADMINISTRATOR XODIMNI HISOBDAN CHIQARDI.
+    /* SESSIYA MAJBURAN YOPILGAN.
 
-       Server chiqarilgan xodimning har so'roviga 401 `FORCED_LOGOUT`
+       Administrator xodimni hisobdan chiqargan yoki xodim parolini boshqa
+       qurilmada almashtirgan: server har so'rovga 401 va sabab kodini
        qaytaradi. Token yangilashga urinilmaydi (u ham rad etiladi):
        sessiya tozalanadi va kirish sahifasida sababi ko'rsatiladi. */
-    if (
-      isForcedLogout(error.response?.status, error.response?.data?.error_code) &&
-      !isAuthPath
-    ) {
+    const forced = forcedReasonOf(error.response?.status, error.response?.data?.error_code);
+    if (forced && !isAuthPath) {
       localStorage.removeItem("accessToken");
       localStorage.removeItem("refreshToken");
       if (!window.location.pathname.startsWith("/login")) {
-        window.location.replace(FORCED_LOGIN_PATH);
+        window.location.replace(forcedLoginPath(forced));
       }
       return Promise.reject(error);
     }
@@ -228,11 +227,10 @@ api.interceptors.response.use(
         localStorage.removeItem("refreshToken");
         // Login sahifasida turgan bo'lsak qayta yuklash shart emas
         if (!window.location.pathname.startsWith("/login")) {
-          // Access token eskirgan bo'lsa, chiqarilgani shu yerda ma'lum bo'ladi
+          // Access token eskirgan bo'lsa, sessiya majburan yopilgani shu yerda ma'lum bo'ladi
           const refused = axios.isAxiosError(err) ? err.response : undefined;
-          window.location.href = isForcedLogout(refused?.status, refused?.data?.error_code)
-            ? FORCED_LOGIN_PATH
-            : "/login";
+          const reason = forcedReasonOf(refused?.status, refused?.data?.error_code);
+          window.location.href = reason ? forcedLoginPath(reason) : "/login";
         }
         return Promise.reject(err);
       }

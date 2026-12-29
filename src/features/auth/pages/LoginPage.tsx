@@ -6,7 +6,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { useAuthStore } from "@/store/auth";
 import { api } from "@/lib/api";
 import { isHotelBlockCode } from "@/lib/hotelBlock";
-import { wasForcedOut } from "@/lib/forcedLogout";
+import { forcedReasonIn } from "@/lib/forcedLogout";
 import { OFF_HOURS_ROUTE, isWorkHoursBlocked } from "@/lib/workHoursBlock";
 import { panelLogin } from "@/superadmin/api/panel";
 import { apiErrorMessage } from "@/lib/apiError";
@@ -121,12 +121,16 @@ export const LoginPage = () => {
     canonicalPath: "/login",
   });
   const [isLoading, setIsLoading] = useState(false);
-  // Administrator yoki menejer hisobdan chiqargan bo'lsa — sababi darhol ko'rinadi
-  const [error, setError] = useState<string | null>(() =>
-    wasForcedOut(window.location.search)
-      ? tr("Administrator yoki menejer sizni hisobdan chiqardi. Davom etish uchun qayta kiring.")
-      : null
-  );
+  // Sessiya majburan yopilgan bo'lsa (hisobdan chiqarilgan yoki parol
+  // almashtirilgan) — sababi darhol ko'rinadi
+  const [error, setError] = useState<string | null>(() => {
+    const reason = forcedReasonIn(window.location.search);
+    if (reason === "forced")
+      return tr("Administrator yoki menejer sizni hisobdan chiqardi. Davom etish uchun qayta kiring.");
+    if (reason === "password")
+      return tr("Parolingiz o'zgartirildi. Yangi parol bilan qayta kiring.");
+    return null;
+  });
   const [showPassword, setShowPassword] = useState(false);
   // Caps Lock yoqiqligida ogohlantirish (parol maydonida)
   const [capsOn, setCapsOn] = useState(false);

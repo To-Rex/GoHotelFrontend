@@ -13,5 +13,16 @@
   "Sizga hali ruxsatlar biriktirilmagan — administratorga murojaat qiling.": "Вам ещё не назначены права доступа — обратитесь к администратору.",
   "Sozlovchi — to'liq ruxsat va sozlamalar": "Настройщик — полный доступ и настройки",
   "Tanlangan mehmonxonaning barcha bo'limlari va sozlamalari sizga ochiq. Boshqa mehmonxonaga yuqoridagi mehmonxona tugmasi orqali o'tasiz.": "Вам открыты все разделы и настройки выбранной гостиницы. В другую гостиницу можно перейти кнопкой гостиницы вверху.",
-  "Mehmonxonaning barcha bo'limlari va amallari sizga ochiq. Filiallar alohida: boshqa filialga yuqoridagi filial tugmasi orqali o'tasiz.": "Вам доступны все разделы и действия гостиницы. Филиалы раздельны: в другой филиал вы переходите кнопкой филиала вверху."
+  "Mehmonxonaning barcha bo'limlari va amallari sizga ochiq. Filiallar alohida: boshqa filialga yuqoridagi filial tugmasi orqali o'tasiz.": "Вам доступны все разделы и действия гостиницы. Филиалы раздельны: в другой филиал вы переходите кнопкой филиала вверху.",
+  "Parol o'zgartirildi. Boshqa qurilmalardagi kirishlar yopildi — u yerda yangi parol bilan kirasiz.": "Пароль изменён. Входы на других устройствах закрыты — там нужно войти с новым паролем.",
+  "Parol o'zgartirildi.": "Пароль изменён.",
+  "Kirish parolingizni o'zingiz almashtirasiz. O'zgartirilgach, boshqa qurilmalardagi kirishlar yopiladi.": "Вы сами меняете свой пароль для входа. После изменения входы на других устройствах будут закрыты.",
+  "Parolni o'zgartirish": "Изменить пароль",
+  "Kamida {{count}} belgi": "Не менее {{count}} символов",
+  "Joriy parolni kiriting": "Введите текущий пароль",
+  "Yangi parol kamida {{count}} belgidan iborat bo'lsin": "Новый пароль должен содержать не менее {{count}} символов",
+  "Yangi parol joriy paroldan farq qilishi kerak": "Новый пароль должен отличаться от текущего",
+  "Yangi parol ikki marta bir xil kiritilmadi": "Новый пароль введён дважды по-разному",
+  "Joriy parol noto'g'ri": "Текущий пароль неверный",
+  "Parol juda uzun": "Пароль слишком длинный"
 }

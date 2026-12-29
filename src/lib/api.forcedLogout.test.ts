@@ -7,7 +7,14 @@ import axios from "axios"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 import { api } from "./api"
-import { FORCED_LOGIN_PATH, FORCED_LOGOUT_CODE, wasForcedOut } from "./forcedLogout"
+import {
+  FORCED_LOGOUT_CODE,
+  PASSWORD_CHANGED_CODE,
+  forcedLoginPath,
+  forcedReasonIn,
+} from "./forcedLogout"
+
+const FORCED_LOGIN_PATH = forcedLoginPath("forced")
 
 /* Administrator xodimni hisobdan chiqardi: server 401 `FORCED_LOGOUT`
    qaytaradi. So'rov haqiqatan `api` orqali o'tadi (interceptorlar bilan),
@@ -66,7 +73,17 @@ describe("401 FORCED_LOGOUT", () => {
     expect(replace).toHaveBeenCalledWith(FORCED_LOGIN_PATH)
     expect(tokens.has("accessToken") || tokens.has("refreshToken")).toBe(false)
     expect(refresh).not.toHaveBeenCalled()
-    expect(wasForcedOut("?reason=forced")).toBe(true)
+    expect(forcedReasonIn("?reason=forced")).toBe("forced")
+  })
+
+  it("parol boshqa qurilmada almashtirilgan — o'z sababi bilan", async () => {
+    api.defaults.adapter = respondWith(401, { detail: "Parol o'zgartirildi.", error_code: PASSWORD_CHANGED_CODE })
+
+    await expect(api.get("/auth/session")).rejects.toBeTruthy()
+
+    expect(replace).toHaveBeenCalledWith("/login?reason=password")
+    expect(tokens.has("accessToken") || tokens.has("refreshToken")).toBe(false)
+    expect(forcedReasonIn("?reason=password")).toBe("password")
   })
 
   it("access token eskirgan bo'lsa, sabab token yangilash javobidan olinadi", async () => {
@@ -91,7 +108,8 @@ describe("401 FORCED_LOGOUT", () => {
 
     expect(location.href).toBe("/login")
     expect(replace).not.toHaveBeenCalled()
-    expect(wasForcedOut("")).toBe(false)
+    expect(forcedReasonIn("")).toBeNull()
+    expect(forcedReasonIn("?reason=other")).toBeNull()
   })
 
   it("kirish so'rovidagi 401 — oddiy xato, sahifa almashmaydi", async () => {

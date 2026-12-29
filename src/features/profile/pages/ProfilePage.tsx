@@ -22,6 +22,7 @@ import {
 import { cn } from "@/lib/utils"
 import { tr } from "@/i18n"
 import { McpProfileCard } from "@/features/mcp/components/McpCards"
+import { ChangePasswordCard } from "../components/ChangePasswordCard"
 
 const ROLE_LABELS: Record<string, string> = {
   SUPER_ADMIN: tr("Super administrator"),
@@ -44,8 +45,8 @@ const statusBadge: Record<string, string> = {
 
 /* Profil sahifasi — foydalanuvchi O'ZI haqidagi barcha ma'lumotlar:
    shaxsiy ma'lumotlar, ish jadvali va unga berilgan ruxsatlar ro'yxati
-   (o'zbekcha nomlari bilan, modullar kesimida). Faqat ko'rish uchun —
-   o'zgartirishlar avvalgidek admin orqali qilinadi. */
+   (o'zbekcha nomlari bilan, modullar kesimida). Parolni xodim o'zi
+   almashtiradi; qolgan o'zgartirishlar avvalgidek admin orqali qilinadi. */
 export const ProfilePage = () => {
   const user = useAuthStore((s) => s.user)
   const { isAdmin, permissions } = usePermissions()
@@ -202,6 +203,8 @@ export const ProfilePage = () => {
           </div>
         ))}
       </div>
+
+      <ChangePasswordCard />
 
       {/* Ruxsatlar */}
       <div className="overflow-hidden rounded-2xl border bg-white">
